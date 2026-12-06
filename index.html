@@ -1,0 +1,1970 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#12355b">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>Data Cleaner Pro Fast 1.9.4 → Google Sheets</title>
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --navy:#12355b;--blue:#176b87;--sky:#dff4f8;--green:#2b9348;--green2:#eaf7ed;
+      --amber:#b66a00;--amber2:#fff6df;--red:#b42318;--red2:#fff0ee;--ink:#172b3a;
+      --muted:#607585;--line:#d8e3e9;--panel:#fff;--bg:#f3f7f9;--shadow:0 10px 28px rgba(24,65,86,.10)
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:not-allowed;opacity:.48}
+    .topbar{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff}
+    .topbar-inner,.wrap{width:min(1180px,calc(100% - 28px));margin:auto}
+    .topbar-inner{min-height:92px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand-mark{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:27px;border:1px solid rgba(255,255,255,.25)}
+    h1{font-size:clamp(22px,4vw,32px);line-height:1.15;margin:0}
+    .subtitle{opacity:.84;margin-top:5px;font-size:14px}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .wrap{padding:24px 0 54px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+    .hero{padding:22px;display:grid;grid-template-columns:1.35fr .65fr;gap:22px;align-items:center}
+    .hero h2{margin:0 0 8px;font-size:21px}
+    .hero p{margin:0;color:var(--muted);line-height:1.65}
+    .drop{margin-top:18px;border:2px dashed #8ebdca;border-radius:16px;padding:22px;text-align:center;background:#f8fdfe;transition:.2s}
+    .drop.drag{border-color:var(--green);background:var(--green2);transform:translateY(-2px)}
+    .drop strong{display:block;font-size:18px;margin-bottom:5px}
+    .drop small{color:var(--muted)}
+    .drop input{display:none}
+    .hero-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{padding:17px;border-radius:14px;border:1px solid var(--line);background:#fbfdfe}
+    .stat b{display:block;font-size:25px;color:var(--navy)}
+    .stat span{font-size:12px;color:var(--muted)}
+    .app-status{margin-top:16px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border-left:6px solid #8da4b1;transition:.2s}
+    .app-status.working{border-left-color:var(--blue);background:#f4fbfe}
+    .app-status.ready{border-left-color:var(--amber);background:#fffaf0}
+    .app-status.success{border-left-color:var(--green);background:#f3fbf5}
+    .app-status.error{border-left-color:var(--red);background:#fff7f6}
+    .status-main{display:flex;align-items:center;gap:12px;min-width:0}
+    .status-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#eef3f6;font-size:21px;flex:0 0 auto}
+    .working .status-icon{background:var(--sky)}.ready .status-icon{background:var(--amber2)}
+    .success .status-icon{background:var(--green2)}.error .status-icon{background:var(--red2)}
+    .status-title{font-weight:800;font-size:17px}
+    .status-detail{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45;word-break:break-word}
+    .status-side{min-width:280px}
+    .status-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    .status-step{padding:7px 8px;border-radius:9px;background:#eef3f6;text-align:center;color:#5d7280;font-size:11px;white-space:nowrap}
+    .status-step b{display:block;color:var(--navy);font-size:15px}
+    .status-progress{height:6px;background:#e5ecef;border-radius:999px;overflow:hidden;margin-top:8px}
+    .status-progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .25s}
+    .status-updated{margin-top:5px;text-align:right;color:#80919c;font-size:11px}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px;flex-wrap:wrap}
+    .toolbar h2{margin:0;font-size:20px}
+    .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{border:0;border-radius:11px;padding:10px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;text-decoration:none}
+    .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(.97)}
+    .btn-primary{background:var(--green);color:#fff}
+    .btn-blue{background:var(--blue);color:#fff}
+    .btn-light{background:#fff;color:var(--navy);border:1px solid var(--line)}
+    .btn-danger{background:var(--red2);color:var(--red);border:1px solid #f3c6c1}
+    .btn-sm{padding:7px 10px;font-size:13px;border-radius:9px}
+    .queue-empty{text-align:center;padding:54px 16px;color:var(--muted)}
+    .queue{display:grid;gap:12px}
+    .job{padding:16px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px}
+    .job-head{display:flex;gap:11px;align-items:flex-start;min-width:0}
+    .file-icon{width:42px;height:42px;border-radius:12px;background:var(--sky);display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+    .job-title{font-weight:800;word-break:break-word}
+    .job-sub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}
+    .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .badge{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:#eef3f6;color:#48606f}
+    .badge.ok{background:var(--green2);color:#24713b}.badge.warn{background:var(--amber2);color:var(--amber)}
+    .badge.bad{background:var(--red2);color:var(--red)}.badge.info{background:var(--sky);color:#176078}
+    .job-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+    .operation{min-width:150px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;color:var(--ink);font-size:13px}
+    .progress{height:7px;background:#e9f0f3;border-radius:999px;overflow:hidden;margin-top:12px}
+    .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#67c77d);transition:width .25s}
+    .log{margin-top:18px;padding:16px}
+    .log h3{margin:0 0 10px;font-size:16px}
+    .log-list{max-height:230px;overflow:auto;font-size:13px;line-height:1.55}
+    .log-row{padding:7px 8px;border-bottom:1px solid #edf2f4;display:grid;grid-template-columns:84px 1fr;gap:8px}
+    .log-time{color:#8a9ba6}
+    .modal{position:fixed;inset:0;background:rgba(10,28,41,.58);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+    .modal.open{display:flex}
+    .modal-card{width:min(920px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 26px 70px rgba(0,0,0,.28)}
+    .modal-head{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line);z-index:2}
+    .modal-head h2{margin:0;font-size:19px}
+    .modal-body{padding:20px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    label{font-weight:700;font-size:13px;display:block;margin-bottom:6px}
+    input[type=text],input[type=password]{width:100%;border:1px solid #bdccd4;border-radius:10px;padding:10px 12px;outline:none}
+    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,107,135,.12)}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+    .callout{padding:13px 14px;border-radius:12px;background:var(--amber2);color:#6f4a0a;font-size:13px;line-height:1.6;margin:14px 0}
+    .steps{margin:0;padding-left:22px;line-height:1.75;color:#3f5664;font-size:14px}
+    pre{white-space:pre;overflow:auto;background:#102737;color:#eaf5fa;border-radius:14px;padding:16px;max-height:390px;font:12px/1.55 Consolas,monospace}
+    .preview-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+    .preview-wrap{overflow:auto;max-height:54vh;border:1px solid var(--line);border-radius:12px}
+    .preview-table th{position:sticky;top:0;background:#eaf2f5;color:#2f4d5c;text-align:left;padding:8px;border-bottom:1px solid #cbd9df}
+    .preview-table td{padding:7px 8px;border-bottom:1px solid #edf2f4;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+    .privacy{font-size:12px;color:var(--muted);margin-top:10px}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:800px){
+      .topbar-inner{padding:14px 0;align-items:flex-start;flex-direction:column}
+      .top-actions{width:100%;justify-content:flex-start}.hero{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}
+      .job{grid-template-columns:1fr}.job-actions{justify-content:flex-start}
+      .app-status{grid-template-columns:1fr}.status-side{min-width:0}.status-updated{text-align:left}
+    }
+  .mapFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}.mapFields label,#mappingForm>label{display:grid;gap:4px;font-weight:600}#mappingForm :is(input,select){width:100%;padding:9px;border:1px solid var(--line);border-radius:7px}#mapResult{color:var(--navy)}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🧹</div>
+        <div>
+          <h1>Data Cleaner Pro → Google Sheets</h1>
+          <p><b>Fast 1.9.4</b> · ทะเบียนยาทั้งหมด 003 all · ตั้งค่างานนำเข้า</p>
+          <div class="subtitle">คลีน ตรวจข้อมูลซ้ำ และส่งเฉพาะข้อมูลใหม่ไปยังปลายทางอัตโนมัติ</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-light" id="openSetup">⚙️ ตั้งค่าการเชื่อมต่อ</button>
+        <button class="btn btn-light" id="showMap">จัดการงานนำเข้า</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" style="padding:14px;margin-bottom:14px">
+      <label id="profileLabel"><strong>นำเข้างานเดิมจาก HTML รุ่น 1.9.4</strong> <input type="file" id="privateConfig" accept=".html,text/html"></label>
+      <button hidden id="installPwa" class="btn btn-primary">ติดตั้งแอป</button>
+      <span id="offlineStatus" role="status"></span>
+    </section>
+    <section class="panel hero">
+      <div>
+        <h2>นำเข้าไฟล์ Excel ได้ทีละไฟล์หรือหลายไฟล์พร้อมกัน</h2>
+        <p>ระบบจะตรวจชื่อไฟล์ เลือกชีตต้นทาง คลีนแถวว่าง ตัดคอลัมน์สูตร และเตรียมวิธีส่งตามตาราง <b>GGSheetMap</b> โดยไม่แก้ไฟล์ต้นฉบับ</p>
+        <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="เลือกไฟล์ Excel">
+          <strong>วางไฟล์ที่นี่ หรือคลิกเพื่อเลือกไฟล์</strong>
+          <small>รองรับ .xls, .xlsx และเลือกหลายไฟล์ได้</small>
+          <input id="fileInput" type="file" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+        </div>
+      </div>
+      <div class="hero-side" aria-label="สรุปคิว">
+        <div class="stat"><b id="totalCount">0</b><span>ไฟล์ในคิว</span></div>
+        <div class="stat"><b id="readyCount">0</b><span>พร้อมส่ง</span></div>
+        <div class="stat"><b id="rowCount">0</b><span>แถวข้อมูล</span></div>
+        <div class="stat"><b id="sentCount">0</b><span>ส่งสำเร็จ</span></div>
+      </div>
+    </section>
+
+    <section class="panel app-status" id="appStatus" aria-live="polite" aria-atomic="true">
+      <div class="status-main">
+        <div class="status-icon" id="statusIcon" aria-hidden="true">●</div>
+        <div>
+          <div class="status-title" id="statusTitle">พร้อมใช้งาน</div>
+          <div class="status-detail" id="statusDetail">เลือกหรือลากไฟล์ Excel มาวางเพื่อเริ่มทำงาน</div>
+        </div>
+      </div>
+      <div class="status-side" aria-label="ความคืบหน้ารวม">
+        <div class="status-steps">
+          <div class="status-step"><b id="statusImported">0</b>นำเข้า</div>
+          <div class="status-step"><b id="statusCleaned">0</b>คลีนแล้ว</div>
+          <div class="status-step"><b id="statusReady">0</b>พร้อมส่ง</div>
+          <div class="status-step"><b id="statusSent">0</b>ส่งสำเร็จ</div>
+        </div>
+        <div class="status-progress"><i id="overallProgress"></i></div>
+        <div class="status-updated" id="statusUpdated">อัปเดต: พร้อมใช้</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <h2>คิวงาน</h2>
+      <div class="toolbar-actions">
+        <button class="btn btn-light" id="clearQueue" disabled>ล้างคิว</button>
+        <button class="btn btn-blue" id="cleanAll" disabled>🧹 คลีนทั้งหมด</button>
+        <button class="btn btn-primary" id="sendAll" disabled>☁️ ส่งรายการพร้อมทั้งหมด</button>
+      </div>
+    </div>
+
+    <section id="queue" class="queue" aria-live="polite">
+      <div class="panel queue-empty" id="emptyState">
+        <div style="font-size:40px;margin-bottom:8px">📄</div>
+        ยังไม่มีไฟล์ในคิว
+      </div>
+    </section>
+
+    <section class="panel log">
+      <h3>บันทึกการทำงาน</h3>
+      <div class="log-list" id="logList"><div class="log-row"><span class="log-time">พร้อมใช้</span><span>ข้อมูลจริงประมวลผลในเบราว์เซอร์ งาน nar จะตรวจจำนวนแถวกับข้อมูลที่บันทึกอยู่จริงในชีตก่อนส่ง โดยไม่ตัดแถวจากแคชในเครื่อง</span></div></div>
+    </section>
+  </main>
+
+  <div class="modal" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-card">
+      <div class="modal-head"><h2 id="setupTitle">ตั้งค่า Google Sheets Gateway</h2><button class="btn btn-light btn-sm" data-close="setupModal">ปิด</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label for="webAppUrl">Web App URL</label>
+            <input id="webAppUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+            <div class="hint">บันทึก URL ไว้ในเครื่องนี้เท่านั้น</div>
+          </div>
+          <div>
+            <label for="uploadToken">UPLOAD_TOKEN</label>
+            <div style="display:flex;gap:7px;flex-wrap:wrap">
+              <input id="uploadToken" type="password" placeholder="Token เดียวกับ Script Properties" autocomplete="off">
+              <button class="btn btn-blue btn-sm" id="generateToken" type="button">🔐 สร้าง Token ใหม่</button>
+              <button class="btn btn-light btn-sm" id="copyToken" type="button">คัดลอก Token</button>
+            </div>
+            <div class="hint">กด “สร้าง Token ใหม่” แล้วนำ Token เดียวกันไปบันทึกใน Script Properties</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn btn-primary" id="saveSettings">บันทึกและทดสอบ</button>
+          <button class="btn btn-light" id="copyGas">คัดลอก Code.gs</button>
+          <button class="btn btn-light" id="copyTokenSetup">คัดลอกฟังก์ชันตั้ง Token</button>
+          <button class="btn btn-light" id="clearRowCaches">ล้างแคชข้อมูล 3 รุ่น</button>
+        </div>
+        <div class="callout"><b>ติดตั้งครั้งแรก:</b> ① กด <b>สร้าง Token ใหม่</b> ② คัดลอก Code.gs ไปวางใน Apps Script ③ กด <b>คัดลอกฟังก์ชันตั้ง Token</b> แล้วนำไปวางท้าย Code.gs ④ ใน Apps Script เลือกฟังก์ชัน <b>setupUploadToken</b> แล้วกด Run หนึ่งครั้ง ⑤ Deploy เป็น Web app และนำ URL /exec มากรอกด้านบน</div>
+        <ol class="steps">
+          <li>ฟังก์ชัน setupUploadToken จะนำ Token ไปเก็บใน Script Properties ให้อัตโนมัติ</li>
+          <li>หลัง Run สำเร็จ ให้ลบฟังก์ชัน setupUploadToken ที่มี Token ออกจาก Code.gs แล้วบันทึก</li>
+          <li>บัญชีที่ Deploy ต้องมีสิทธิ์แก้ไข Google Sheets ปลายทางทุกไฟล์</li>
+          <li>เมื่อแก้ Code.gs ต้องสร้าง Deployment version ใหม่ แล้วใช้ URL /exec</li>
+          <li>ทดสอบด้วยปุ่ม “บันทึกและทดสอบ” ก่อนส่งข้อมูลจริง</li>
+        </ol>
+        <pre id="gasPreview" aria-label="Code.gs"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal-card">
+      <div class="modal-head"><h2 id="previewTitle">ตัวอย่างข้อมูล</h2><button class="btn btn-light btn-sm" data-close="previewModal">ปิด</button></div>
+      <div class="modal-body"><div class="preview-wrap" id="previewWrap"></div><div class="privacy">แสดงไม่เกิน 50 แถวแรก และปิดบังค่าคอลัมน์ที่อาจเป็น HN, AN, CID หรือเลขบัตรประชาชนในหน้าพรีวิวเท่านั้น ข้อมูลที่ส่งยังคงครบถ้วน</div></div>
+    </div>
+  </div>
+
+  <div class="modal" id="mapModal" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <div class="modal-card">
+      <div class="modal-head"><h2 id="mapTitle">จัดการงานนำเข้า</h2><button class="btn btn-light btn-sm" data-close="mapModal">ปิด</button></div>
+      <div class="modal-body"><form id="mappingForm">
+<label>เลือกงาน <select id="pickJob"></select></label>
+<div class="mapFields">
+<label>ชื่อไฟล์ Excel<input id="mfName" required placeholder="003 all.xls"></label>
+<label>แท็บต้นทางใน Excel<input id="mfSource" required></label>
+<label>ลิงก์ Google Sheets ของแท็บปลายทาง<input id="mfUrl" required type="url"></label>
+<label>ชื่อแท็บปลายทาง<input id="mfDest" required></label>
+<label>วิธีนำเข้า<select id="mfMode"></select></label>
+<label>คำอธิบายงาน<input id="mfPurpose"></label></div>
+<button class="btn btn-primary" type="submit">บันทึกงาน</button>
+<button class="btn btn-danger" type="button" id="deleteMapping">ลบงาน</button>
+<p>บันทึกรายการบนเบราว์เซอร์นี้ หลังแก้รายการ ให้คัดลอก Code.gs จากเมนูตั้งค่าและ Deploy เวอร์ชันใหม่เพื่อใช้รายการเดียวกันที่ Gateway</p>
+<p id="mapResult" role="status"></p></form><div class="preview-wrap" id="mapWrap"></div></div>
+    </div>
+  </div>
+
+  <script id="gasCode" type="text/plain">
+/**
+ * Data Cleaner Pro Portable - Google Sheets Gateway
+ *
+ * Deployment:
+ *   Execute as: Me
+ *   Who has access: Anyone
+ *
+ * Security:
+ *   Set UPLOAD_TOKEN in Apps Script > Project settings > Script properties.
+ *   The desktop app sends data rows only. It never uploads Excel binaries to Drive.
+ */
+const DCP_DESTINATIONS = Object.freeze({
+  "001": { spreadsheetId:"DCP_TARGET_0_", sheetName:"Table", mode:"append", maxCols:19 },
+  "all003": {"spreadsheetId": "DCP_TARGET_1_", "sheetName": "Table", "targetGid": 362454151, "mode": "replaceAll", "snapshotHeaders": ["ItemKey", "HCode", "TMTID", "Med", "DrugCat", "Mims", "Strength", "Conc", "Add Date", "ENName", "IsDisabled", "Note"]},
+  "003": { spreadsheetId:"DCP_TARGET_2_", sheetName:"Table", mode:"replaceData", maxCols:11 },
+  "004": { spreadsheetId:"DCP_TARGET_3_", sheetName:"Table", mode:"replaceData", maxCols:12 },
+  "005": { spreadsheetId:"DCP_TARGET_4_", sheetName:"Table", mode:"append", maxCols:7 },
+  "007": { spreadsheetId:"DCP_TARGET_5_", sheetName:"Table", mode:"append", maxCols:17 },
+  "015": { spreadsheetId:"DCP_TARGET_6_", sheetName:"Table", mode:"append" },
+  "016": { spreadsheetId:"DCP_TARGET_7_", sheetName:"Table", mode:"append", maxCols:12 },
+  "019": { spreadsheetId:"DCP_TARGET_8_", sheetName:"Table", mode:"replaceAll" },
+  "034cx": { spreadsheetId:"DCP_TARGET_9_", sheetName:"Table1", mode:"append", maxCols:18 },
+  "040": { spreadsheetId:"DCP_TARGET_10_", sheetName:"Table", mode:"append", maxCols:14 },
+  "adjust": { spreadsheetId:"DCP_TARGET_11_", sheetName:"Table", mode:"append", maxCols:7 },
+  "AN": { spreadsheetId:"DCP_TARGET_12_", sheetName:"Table", mode:"firstBlankB" },
+  "cn": { spreadsheetId:"DCP_TARGET_13_", sheetName:"Table", mode:"append" },
+  "CO02DXV1": { spreadsheetId:"DCP_TARGET_14_", sheetName:"Table", mode:"append" },
+  "con": { spreadsheetId:"DCP_TARGET_15_", sheetName:"Table", mode:"append", maxCols:10 },
+  "control": { spreadsheetId:"DCP_TARGET_16_", sheetName:"Table1", mode:"append", maxCols:18 },
+  "HN": { spreadsheetId:"DCP_TARGET_17_", sheetName:"Table", mode:"append" },
+  "hnandan": { spreadsheetId:"DCP_TARGET_15_", sheetName:"AN", mode:"append" },
+  "HNandNation": { spreadsheetId:"DCP_TARGET_18_", sheetName:"Table", mode:"append" },
+  "HNCIDDX": { spreadsheetId:"DCP_TARGET_9_", sheetName:"HNDX", mode:"append", maxCols:10 },
+  "list2": { spreadsheetId:"DCP_TARGET_19_", sheetName:"List", mode:"replaceAll", maxCols:29 },
+  "mrc": { spreadsheetId:"DCP_TARGET_20_", sheetName:"Table", mode:"append", allowedModes:["append","replaceAll"] },
+  "rate1317": { spreadsheetId:"DCP_TARGET_21_", sheetName:"Table", sheetId:1805618502, headers:["รหัส","ชื่อรายการ","เดือน","ปริมาณรับ","ปริมาณจ่าย","หน่วย","ราคาต่อหน่วย(รับล่าสุด)","ราคาขาย(ปัจจุบัน)"], mode:"append", maxCols:8, reconcileColumns:[0,1,2,3,4,5,6,7] },
+  "nar": {
+    spreadsheetId:"DCP_TARGET_22_",
+    sheetName:"Table1",
+    mode:"append",
+    maxCols:18,
+    // All 18 columns, including PatientName, participate in exact row
+    // reconciliation. Rows are append-only; this mapping never deletes data.
+    reconcileColumns:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]
+  },
+  "newmedpost": { spreadsheetId:"DCP_TARGET_23_", sheetName:"Table", mode:"append", allowedModes:["append","replaceAll"] },
+  "one": { spreadsheetId:"DCP_TARGET_24_", sheetName:"Table", mode:"append", allowedModes:["append","replaceAll"] },
+  "po": { spreadsheetId:"DCP_TARGET_5_", sheetName:"PO", mode:"append", allowedModes:["append","replaceAll"] }
+});
+
+function doGet() {
+  return json_({ ok:true, service:"Data Cleaner Pro Gateway", version:"1.9.4" });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  let locked = false;
+  try {
+    const request = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    verifyToken_(request.token);
+    if (request.action === "ping") {
+      return json_({ ok:true, version:"1.9.4", destinations:Object.keys(DCP_DESTINATIONS).length });
+    }
+    if (request.action !== "replaceSnapshot" && request.action !== "prepareAppendSync" &&
+        request.action !== "reconcileAppendRows" &&
+        request.action !== "commitAppendSync" &&
+        request.action !== "uploadChunk") throw new Error("Unsupported action");
+    locked = lock.tryLock(30000);
+    if (!locked) throw new Error("Another upload is in progress. Please retry.");
+    if (request.action === "replaceSnapshot") return json_(replaceSnapshot_(request));
+    if (request.action === "prepareAppendSync") {
+      return json_(Object.assign({ ok:true }, prepareAppendSync_(request)));
+    }
+    if (request.action === "reconcileAppendRows") {
+      return json_(Object.assign({ ok:true }, reconcileAppendRows_(request)));
+    }
+    if (request.action === "commitAppendSync") {
+      return json_(Object.assign({ ok:true }, commitAppendSync_(request)));
+    }
+    return json_(Object.assign({ ok:true }, uploadChunk_(request)));
+  } catch (error) {
+    return json_({ ok:false, error:String(error && error.message || error) });
+  } finally {
+    if (locked) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
+  }
+}
+
+function replaceSnapshot_(request) {
+  const cfg=DCP_DESTINATIONS[request.jobId];
+  if (!cfg || !cfg.snapshotHeaders || cfg.mode!=="replaceAll") throw new Error("Unknown snapshot mapping");
+  const rows=request.rows, headers=cfg.snapshotHeaders;
+  if (!Array.isArray(rows) || rows.length<2 || !rows.every(r=>Array.isArray(r)&&r.length===headers.length) ||
+      headers.some((h,i)=>rows[0][i]!==h)) throw new Error("รูปแบบไฟล์ทะเบียนยาไม่ตรงกับหัวตาราง");
+  const sheet=SpreadsheetApp.openById(cfg.spreadsheetId).getSheetByName(cfg.sheetName);
+  if (!sheet || sheet.getSheetId()!==cfg.targetGid) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  const width=Math.max(headers.length,sheet.getLastColumn()), height=Math.max(rows.length,sheet.getLastRow());
+  const values=normalizeRows_(rows,width);
+  while(values.length<height) values.push(Array(width).fill(""));
+  ensureSheetSize_(sheet,height,width);
+  sheet.getRange(2,1,rows.length-1,3).setNumberFormat("@");
+  sheet.getRange(2,9,rows.length-1,1).setNumberFormat("dd/MM/yyyy HH:mm:ss");
+  sheet.getRange(1,1,height,width).setValues(values);
+  SpreadsheetApp.flush();
+  return {ok:true,writtenRows:rows.length};
+}
+
+function uploadChunk_(request) {
+  const jobId = String(request.jobId || "");
+  const destination = DCP_DESTINATIONS[jobId];
+  if (!destination) throw new Error("Unknown destination key");
+  if (destination.snapshotHeaders) throw new Error("Use replaceSnapshot for this job");
+  // The PO workbook source tab is Table, but this job must only write to PO.
+  if (jobId === "po" && destination.sheetName !== "PO") {
+    throw new Error("Unsafe PO mapping: destination sheet must be PO");
+  }
+  const expectedSheetName = String(request.expectedDestinationSheet || "");
+  if (expectedSheetName && expectedSheetName !== destination.sheetName) {
+    throw new Error("Destination sheet does not match mapping: " + expectedSheetName + " != " + destination.sheetName);
+  }
+  const requestedMode = String(request.mode || destination.mode);
+  const allowed = destination.allowedModes || [destination.mode];
+  if (allowed.indexOf(requestedMode) < 0) throw new Error("Upload mode is not allowed for this destination");
+  if (!/^[A-Za-z0-9_-]{8,120}$/.test(String(request.batchId || ""))) throw new Error("Invalid batchId");
+
+  const chunkIndex = toNonNegativeInt_(request.chunkIndex, "chunkIndex");
+  const totalChunks = toPositiveInt_(request.totalChunks, "totalChunks");
+  const rowOffset = toNonNegativeInt_(request.rowOffset, "rowOffset");
+  if (chunkIndex >= totalChunks || totalChunks > 20000) throw new Error("Invalid chunk count");
+
+  let rows = request.rows;
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > 500) throw new Error("Invalid row count");
+  const width = destination.maxCols || toPositiveInt_(request.columnCount, "columnCount");
+  if (width > 250) throw new Error("Column count exceeds limit");
+  rows = normalizeRows_(rows, width);
+
+  const sourceRowsSkipped = requestedMode === "append"
+    ? toNonNegativeInt_(request.sourceRowsSkipped, "sourceRowsSkipped")
+    : 0;
+  const sourceRowsTotal = requestedMode === "append"
+    ? toPositiveInt_(request.sourceRowsTotal, "sourceRowsTotal")
+    : rows.length;
+  const sourceBoundaryHash = requestedMode === "append" ? String(request.sourceBoundaryHash || "") : "";
+  if (requestedMode === "append" && !/^[a-f0-9]{64}$/.test(sourceBoundaryHash)) {
+    throw new Error("Invalid source boundary fingerprint");
+  }
+  const sourceCycleReset = requestedMode === "append" && request.sourceCycleReset === true;
+  if (sourceCycleReset && !allowsSourceCycleReset_(destination)) {
+    throw new Error("Source cycle reset is not allowed for this destination");
+  }
+  if (sourceRowsSkipped > sourceRowsTotal) throw new Error("Skipped source rows exceed source total");
+
+  const stateKey = "DCP_BATCH_" + request.batchId;
+  const props = PropertiesService.getScriptProperties();
+  let state = JSON.parse(props.getProperty(stateKey) || "null");
+  if (state && state.jobId !== jobId) throw new Error("batchId belongs to another job");
+  if (state && chunkIndex <= state.lastChunk) {
+    return { duplicate:true, chunkIndex:chunkIndex, writtenRows:0, lastChunk:state.lastChunk };
+  }
+  if (state && chunkIndex !== state.lastChunk + 1) throw new Error("Chunks are out of sequence");
+
+  const ss = SpreadsheetApp.openById(destination.spreadsheetId);
+  const sheet = ss.getSheetByName(destination.sheetName);
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+
+  if(destination.targetGid!=null && sheet.getSheetId()!==destination.targetGid) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (destination.sheetId!=null) {
+    verifyRateLayout_(sheet,destination);
+    if (sheet.getLastRow() !== request.destinationRowsScanned + 1 + rowOffset) {
+      throw new Error("จำนวนแถวปลายทางเปลี่ยนระหว่างส่ง กรุณากดส่งอีกครั้งเพื่อเทียบข้อมูลล่าสุด");
+    }
+  }
+  if (!state) {
+    if (chunkIndex !== 0 || rowOffset !== 0) throw new Error("The first request must start with chunk 0");
+    const prepared = destination.sheetId!=null ? {row:sheet.getLastRow()+1,checkpointUsed:false} : prepareDestination_(sheet, requestedMode, width);
+    state = {
+      jobId:jobId,
+      mode:requestedMode,
+      startRow:prepared.row,
+      checkpointUsed:prepared.checkpointUsed,
+      sourceRowsSkipped:sourceRowsSkipped,
+      sourceRowsTotal:sourceRowsTotal,
+      sourceBoundaryHash:sourceBoundaryHash,
+      sourceCycleReset:sourceCycleReset,
+      firstBlankBOffset:null,
+      lastChunk:-1,
+      createdAt:Date.now()
+    };
+  }
+
+  const writeRow = state.startRow + rowOffset;
+  ensureSheetSize_(sheet, writeRow + rows.length - 1, width);
+  if (destination.sheetId!=null) {
+    sheet.getRange(writeRow,1,rows.length,1).setNumberFormat("@");
+    sheet.getRange(writeRow,3,rows.length,1).setNumberFormat("@");
+  }
+  sheet.getRange(writeRow, 1, rows.length, width).setValues(rows);
+  if (state.mode === "firstBlankB" && state.firstBlankBOffset === null) {
+    const blankIndex = rows.findIndex(function(row) {
+      return String(row[1] == null ? "" : row[1]).trim() === "";
+    });
+    if (blankIndex >= 0) state.firstBlankBOffset = rowOffset + blankIndex;
+  }
+  state.lastChunk = chunkIndex;
+  state.updatedAt = Date.now();
+  state.done = chunkIndex === totalChunks - 1;
+  if (state.done) {
+    state.checkpointRow = saveNextCheckpoint_(
+      sheet,
+      state.mode,
+      state.startRow,
+      rowOffset + rows.length,
+      state.firstBlankBOffset
+    );
+    if (state.mode === "append") {
+      saveSourceSync_(sheet, {
+        processedRows:state.sourceRowsTotal,
+        boundaryHash:state.sourceBoundaryHash,
+        destinationBoundaryRow:state.startRow + rowOffset + rows.length - 1,
+        updatedAt:Date.now()
+      });
+    }
+  }
+  props.setProperty(stateKey, JSON.stringify(state));
+  cleanupBatchStates_(props);
+  SpreadsheetApp.flush();
+  return {
+    chunkIndex:chunkIndex,
+    writtenRows:rows.length,
+    startRow:writeRow,
+    done:state.done,
+    checkpointUsed:state.checkpointUsed,
+    checkpointRow:state.checkpointRow || null,
+    sourceRowsSkipped:state.sourceRowsSkipped || 0,
+    sourceRowsTotal:state.sourceRowsTotal || null,
+    sourceCycleReset:Boolean(state.sourceCycleReset)
+  };
+}
+
+function prepareAppendSync_(request) {
+  const jobId = String(request.jobId || "");
+  const destination = DCP_DESTINATIONS[jobId];
+  if (!destination) throw new Error("Unknown destination key");
+  if (jobId === "po" && destination.sheetName !== "PO") throw new Error("Unsafe PO mapping: destination sheet must be PO");
+  const expectedSheetName = String(request.expectedDestinationSheet || "");
+  if (expectedSheetName && expectedSheetName !== destination.sheetName) throw new Error("Destination sheet does not match mapping");
+  const width = destination.maxCols || toPositiveInt_(request.columnCount, "columnCount");
+  if (width > 250) throw new Error("Column count exceeds limit");
+  const sourceRowCount = toPositiveInt_(request.sourceRowCount, "sourceRowCount");
+
+  const sheet = SpreadsheetApp.openById(destination.spreadsheetId).getSheetByName(destination.sheetName);
+  if (destination.targetGid!=null && (!sheet || sheet.getSheetId()!==destination.targetGid)) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+
+  const savedSync = getSourceSync_(sheet);
+  if (savedSync) {
+    // Source Sync belongs to the uploaded source sequence. Do not compare its
+    // fingerprint with the destination row: Sheets can reformat or recalculate
+    // values after writing. The browser validates the saved fingerprint against
+    // the same source boundary row before it skips previously uploaded rows.
+    const result = {
+      syncFound:true,
+      sourceRowsProcessed:savedSync.processedRows,
+      boundaryHash:savedSync.boundaryHash,
+      destinationBoundaryRow:savedSync.destinationBoundaryRow,
+      allowSourceCycleReset:allowsSourceCycleReset_(destination)
+    };
+    if (savedSync.processedRows > sourceRowCount) addDestinationTailHashes_(result, sheet, width, sourceRowCount);
+    return result;
+  }
+
+  const prepared = prepareDestination_(sheet, "append", width);
+  const existingRows = Math.max(0, prepared.row - 2);
+  const result = {
+    syncFound:false,
+    sourceRowsProcessed:existingRows,
+    boundaryHash:existingRows ? hashSheetRow_(sheet, prepared.row - 1, width) : "",
+    destinationBoundaryRow:existingRows ? prepared.row - 1 : 0,
+    allowSourceCycleReset:allowsSourceCycleReset_(destination)
+  };
+  addDestinationTailHashes_(result, sheet, width, sourceRowCount);
+  return result;
+}
+
+const DCP_BOOTSTRAP_TAIL_LIMIT = 5000;
+
+function addDestinationTailHashes_(result, sheet, width, sourceRowCount) {
+  const lastRow = findLastDataRow_(sheet, width);
+  const available = Math.max(0, lastRow - 1);
+  const count = Math.min(sourceRowCount, available, DCP_BOOTSTRAP_TAIL_LIMIT);
+  result.bootstrapTailLimited = sourceRowCount > DCP_BOOTSTRAP_TAIL_LIMIT && available > DCP_BOOTSTRAP_TAIL_LIMIT;
+  result.destinationTailStartRow = count ? lastRow - count + 1 : 0;
+  result.destinationTailHashes = [];
+  if (!count) return;
+  const values = sheet.getRange(lastRow - count + 1, 1, count, width).getValues();
+  result.destinationTailHashes = values.map(function(row) {
+    return sha256Hex_(canonicalRow_(row, width));
+  });
+}
+
+/**
+ * Reconcile a complete source snapshot against rows that were actually
+ * committed to the destination. This is enabled only for explicitly mapped
+ * safety-critical jobs (currently nar). It preserves duplicate multiplicity:
+ * if the source contains the same record twice and the destination contains it
+ * once, the browser is told to send one additional row.
+ */
+function verifyRateLayout_(sheet, destination) {
+  if (sheet.getSheetId() !== destination.sheetId ||
+      sheet.getRange(1,1,1,8).getDisplayValues()[0].some(function(h,i){return h.replace(/\s/g,"") !== destination.headers[i];})) {
+    throw new Error("แท็บหรือหัวคอลัมน์ 1317 Rate เปลี่ยนไป กรุณาตรวจชีตปลายทาง");
+  }
+}
+
+function reconcileAppendRows_(request) {
+  const jobId = String(request.jobId || "");
+  const destination = DCP_DESTINATIONS[jobId];
+  if (!destination) throw new Error("Unknown destination key");
+  if (!Array.isArray(destination.reconcileColumns) || !destination.reconcileColumns.length) {
+    throw new Error("Destination does not allow complete-row reconciliation");
+  }
+  const expectedSheetName = String(request.expectedDestinationSheet || "");
+  if (expectedSheetName && expectedSheetName !== destination.sheetName) {
+    throw new Error("Destination sheet does not match mapping");
+  }
+
+  const width = destination.maxCols || toPositiveInt_(request.columnCount, "columnCount");
+  const requestedColumns = Array.isArray(request.reconcileColumns) ? request.reconcileColumns : [];
+  const columns = requestedColumns.map(function(value) { return Number(value); });
+  if (columns.length !== destination.reconcileColumns.length ||
+      columns.some(function(value, index) {
+        return !Number.isInteger(value) || value < 0 || value >= width || value !== destination.reconcileColumns[index];
+      })) {
+    throw new Error("Reconciliation columns do not match the protected mapping");
+  }
+
+  const requested = Array.isArray(request.fingerprints) ? request.fingerprints : [];
+  if (!requested.length || requested.length > 10000) throw new Error("Invalid reconciliation fingerprint count");
+  const wanted = Object.create(null);
+  requested.forEach(function(item) {
+    const key = String(item && item.key || "");
+    const count = Number(item && item.count);
+    if (!/^[0-9a-z]+(?:\.[0-9a-z]+){3}$/.test(key) || !Number.isInteger(count) || count < 1 || count > 1000000) {
+      throw new Error("Invalid reconciliation fingerprint");
+    }
+    wanted[key] = count;
+  });
+
+  const sheet = SpreadsheetApp.openById(destination.spreadsheetId).getSheetByName(destination.sheetName);
+  if (destination.targetGid!=null && (!sheet || sheet.getSheetId()!==destination.targetGid)) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+  if (destination.sheetId!=null) verifyRateLayout_(sheet,destination);
+  const lastRow = destination.sheetId!=null ? sheet.getLastRow() : findLastDataRow_(sheet, width);
+  const existing = Object.create(null);
+  const blockSize = 5000;
+  for (let first = 2; first <= lastRow; first += blockSize) {
+    const count = Math.min(blockSize, lastRow - first + 1);
+    // Compare the text users actually see in Sheets. The source-side nar
+    // cleaner fingerprints the displayed Excel values for the same reason:
+    // dates and numeric cells can otherwise have different runtime types.
+    const range = sheet.getRange(first, 1, count, width);
+    const values = range.getDisplayValues();
+    if (destination.sheetId!=null) {
+      const raw = range.getValues();
+      values.forEach(function(row,i){
+        [3,4,6,7].forEach(function(c){
+          const v=raw[i][c];
+          row[c]=typeof v==="string" && /^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(v.trim()) ? Number(v.replace(/,/g,"")) : v;
+        });
+        [0,1,2,5].forEach(function(c){row[c]=row[c].replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();});
+      });
+    }
+    values.forEach(function(row) {
+      const key = fastRowFingerprintKey_(row, columns);
+      if (wanted[key] && (existing[key] || 0) < wanted[key]) {
+        existing[key] = (existing[key] || 0) + 1;
+      }
+    });
+  }
+  return {
+    reconciled:true,
+    destinationRowsScanned:Math.max(0, lastRow - 1),
+    existingCounts:existing
+  };
+}
+
+function fastRowFingerprintKey_(row, columns) {
+  const text = canonicalSelectedRow_(row, columns);
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762;
+  for (let i = 0; i < text.length; i++) {
+    const k = text.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= h2 ^ h3 ^ h4; h2 ^= h1; h3 ^= h1; h4 ^= h1;
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0]
+    .map(function(value) { return value.toString(36); })
+    .join(".");
+}
+
+function canonicalSelectedRow_(row, columns) {
+  const selected = columns.map(function(column) {
+    return Array.isArray(row) && column < row.length ? row[column] : "";
+  });
+  return canonicalRow_(selected, selected.length);
+}
+
+function commitAppendSync_(request) {
+  const jobId = String(request.jobId || "");
+  const destination = DCP_DESTINATIONS[jobId];
+  if (!destination) throw new Error("Unknown destination key");
+  const expectedSheetName = String(request.expectedDestinationSheet || "");
+  if (expectedSheetName && expectedSheetName !== destination.sheetName) throw new Error("Destination sheet does not match mapping");
+  const sourceRowsTotal = toPositiveInt_(request.sourceRowsTotal, "sourceRowsTotal");
+  const sourceRowsSkipped = toNonNegativeInt_(request.sourceRowsSkipped, "sourceRowsSkipped");
+  if (sourceRowsSkipped !== sourceRowsTotal) throw new Error("Sync-only commit requires every source row to be confirmed as existing");
+  const boundaryHash = String(request.sourceBoundaryHash || "");
+  if (!/^[a-f0-9]{64}$/.test(boundaryHash)) throw new Error("Invalid source boundary fingerprint");
+  const width = destination.maxCols || toPositiveInt_(request.columnCount, "columnCount");
+  const sheet = SpreadsheetApp.openById(destination.spreadsheetId).getSheetByName(destination.sheetName);
+  if (destination.targetGid!=null && (!sheet || sheet.getSheetId()!==destination.targetGid)) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+  const prepared = prepareDestination_(sheet, "append", width);
+  saveSourceSync_(sheet, {
+    processedRows:sourceRowsTotal,
+    boundaryHash:boundaryHash,
+    destinationBoundaryRow:Math.max(0, prepared.row - 1),
+    updatedAt:Date.now()
+  });
+  setCheckpointRow_(sheet, "append", prepared.row);
+  return { committed:true, sourceRowsTotal:sourceRowsTotal, sourceRowsSkipped:sourceRowsSkipped, checkpointRow:prepared.row };
+}
+
+function allowsSourceCycleReset_(destination) {
+  return destination.mode === "append" ||
+    (Array.isArray(destination.allowedModes) && destination.allowedModes.indexOf("append") !== -1);
+}
+
+function prepareDestination_(sheet, mode, width) {
+  if (mode === "append") {
+    const saved = getCheckpointRow_(sheet, mode);
+    if (saved) {
+      const currentHasData = rowHasData_(sheet, saved, width);
+      const previousHasData = saved <= 2 || rowHasData_(sheet, saved - 1, width);
+      if (!currentHasData && previousHasData) return { row:saved, checkpointUsed:true };
+      if (currentHasData) {
+        return { row:Math.max(saved + 1, findLastDataRowFrom_(sheet, width, saved) + 1), checkpointUsed:true };
+      }
+    }
+    return { row:Math.max(2, findLastDataRow_(sheet, width) + 1), checkpointUsed:false };
+  }
+  if (mode === "replaceData") {
+    const lastDataRow = findLastDataRow_(sheet, width);
+    if (lastDataRow >= 2) sheet.getRange(2, 1, lastDataRow - 1, width).clearContent();
+    return { row:2, checkpointUsed:false };
+  }
+  if (mode === "replaceAll") {
+    sheet.clearContents();
+    return { row:1, checkpointUsed:false };
+  }
+  if (mode === "firstBlankB") {
+    const saved = getCheckpointRow_(sheet, mode);
+    return {
+      row:findFirstBlankBFrom_(sheet, saved || 2),
+      checkpointUsed:Boolean(saved)
+    };
+  }
+  throw new Error("Unknown mode: " + mode);
+}
+
+function findLastDataRow_(sheet, width) {
+  const last = Math.max(1, sheet.getLastRow());
+  return findLastDataRowInRange_(sheet, width, 1, last);
+}
+
+function findLastDataRowFrom_(sheet, width, startRow) {
+  const last = Math.max(startRow, sheet.getLastRow());
+  return findLastDataRowInRange_(sheet, width, startRow, last);
+}
+
+function findLastDataRowInRange_(sheet, width, startRow, endRow) {
+  const blockSize = 5000;
+  for (let end = endRow; end >= startRow; end -= blockSize) {
+    const first = Math.max(startRow, end - blockSize + 1);
+    const values = sheet.getRange(first, 1, end - first + 1, width).getDisplayValues();
+    for (let r = values.length - 1; r >= 0; r--) {
+      if (values[r].some(function(v){ return String(v).trim() !== ""; })) return first + r;
+    }
+  }
+  return 0;
+}
+
+function findFirstBlankBFrom_(sheet, startRow) {
+  const row = Math.max(2, Number(startRow) || 2);
+  ensureSheetSize_(sheet, row, 2);
+  if (String(sheet.getRange(row, 2).getDisplayValue()).trim() === "") return row;
+
+  const edge = sheet.getRange(row, 2).getNextDataCell(SpreadsheetApp.Direction.DOWN).getRow();
+  const candidate = edge + 1;
+  if (candidate > sheet.getMaxRows()) return candidate;
+  if (String(sheet.getRange(candidate, 2).getDisplayValue()).trim() === "") return candidate;
+
+  const last = Math.max(row, sheet.getLastRow());
+  const blockSize = 10000;
+  for (let first = row; first <= last; first += blockSize) {
+    const count = Math.min(blockSize, last - first + 1);
+    const values = sheet.getRange(first, 2, count, 1).getDisplayValues();
+    for (let i = 0; i < values.length; i++) {
+      if (String(values[i][0]).trim() === "") return first + i;
+    }
+  }
+  return last + 1;
+}
+
+function rowHasData_(sheet, row, width) {
+  if (row < 1 || row > sheet.getMaxRows()) return false;
+  return sheet.getRange(row, 1, 1, width).getDisplayValues()[0].some(function(value) {
+    return String(value).trim() !== "";
+  });
+}
+
+function checkpointKey_(mode) {
+  if (mode === "append") return "DCP_NEXT_APPEND_ROW";
+  if (mode === "firstBlankB") return "DCP_NEXT_BLANK_B_ROW";
+  return "";
+}
+
+function getCheckpointRow_(sheet, mode) {
+  const key = checkpointKey_(mode);
+  if (!key) return 0;
+  const matches = sheet.getDeveloperMetadata().filter(function(item) {
+    return item.getKey() === key;
+  });
+  if (!matches.length) return 0;
+  const row = Number(matches[matches.length - 1].getValue());
+  return Number.isInteger(row) && row >= 1 ? row : 0;
+}
+
+function setCheckpointRow_(sheet, mode, row) {
+  const key = checkpointKey_(mode);
+  if (!key) return 0;
+  sheet.getDeveloperMetadata().forEach(function(item) {
+    if (item.getKey() === key) item.remove();
+  });
+  const nextRow = Math.max(mode === "append" || mode === "firstBlankB" ? 2 : 1, Math.floor(Number(row) || 1));
+  sheet.addDeveloperMetadata(key, String(nextRow));
+  return nextRow;
+}
+
+function clearCheckpoints_(sheet) {
+  sheet.getDeveloperMetadata().forEach(function(item) {
+    if (item.getKey() === checkpointKey_("append") || item.getKey() === checkpointKey_("firstBlankB")) {
+      item.remove();
+    }
+  });
+}
+
+const DCP_SOURCE_SYNC_KEY = "DCP_SOURCE_SYNC_V1";
+
+function getSourceSync_(sheet) {
+  const matches = sheet.getDeveloperMetadata().filter(function(item) {
+    return item.getKey() === DCP_SOURCE_SYNC_KEY;
+  });
+  if (!matches.length) return null;
+  try {
+    const value = JSON.parse(matches[matches.length - 1].getValue());
+    if (!Number.isInteger(value.processedRows) || value.processedRows < 0) return null;
+    if (value.processedRows > 0 && !/^[a-f0-9]{64}$/.test(String(value.boundaryHash || ""))) return null;
+    value.destinationBoundaryRow = Math.max(0, Number(value.destinationBoundaryRow) || 0);
+    return value;
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveSourceSync_(sheet, value) {
+  sheet.getDeveloperMetadata().forEach(function(item) {
+    if (item.getKey() === DCP_SOURCE_SYNC_KEY) item.remove();
+  });
+  sheet.addDeveloperMetadata(DCP_SOURCE_SYNC_KEY, JSON.stringify(value));
+}
+
+function clearSourceSync_(sheet) {
+  sheet.getDeveloperMetadata().forEach(function(item) {
+    if (item.getKey() === DCP_SOURCE_SYNC_KEY) item.remove();
+  });
+}
+
+function hashSheetRow_(sheet, row, width) {
+  if (row < 1 || row > sheet.getMaxRows()) return "";
+  return sha256Hex_(canonicalRow_(sheet.getRange(row, 1, 1, width).getValues()[0], width));
+}
+
+function canonicalRow_(row, width) {
+  const normalized = normalizeRows_([row], width)[0];
+  return normalized.map(function(value) {
+    let token;
+    if (typeof value === "number") token = "n:" + String(value);
+    else if (typeof value === "boolean") token = "b:" + (value ? "1" : "0");
+    else token = "s:" + String(value == null ? "" : value);
+    return token.length + ":" + token;
+  }).join("");
+}
+
+function sha256Hex_(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function(byte) { return (byte + 256).toString(16).slice(-2); })
+    .join("");
+}
+
+function saveNextCheckpoint_(sheet, mode, startRow, rowsWritten, firstBlankBOffset) {
+  if (mode === "firstBlankB") {
+    const nextBlank = firstBlankBOffset === null ? startRow + rowsWritten : startRow + firstBlankBOffset;
+    return setCheckpointRow_(sheet, mode, nextBlank);
+  }
+  if (mode === "append") return setCheckpointRow_(sheet, mode, startRow + rowsWritten);
+  clearCheckpoints_(sheet);
+  return setCheckpointRow_(sheet, "append", startRow + rowsWritten);
+}
+
+/**
+ * ใช้เมื่อลบ/แทรกแถวด้วยมือแล้วต้องการให้ระบบสร้างจุดจำใหม่ในรอบถัดไป
+ * ตัวอย่าง: resetDcpCheckpoint("AN") หรือ resetDcpCheckpoint("001")
+ */
+function resetDcpCheckpoint(jobId) {
+  const destination = DCP_DESTINATIONS[String(jobId || "")];
+  if (!destination) throw new Error("Unknown destination key");
+  const sheet = SpreadsheetApp.openById(destination.spreadsheetId).getSheetByName(destination.sheetName);
+  if (destination.targetGid!=null && (!sheet || sheet.getSheetId()!==destination.targetGid)) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+  clearCheckpoints_(sheet);
+  clearSourceSync_(sheet);
+  console.log("Checkpoint cleared: " + jobId + " / " + destination.sheetName);
+}
+
+function resetDcpSourceSync(jobId) {
+  const destination = DCP_DESTINATIONS[String(jobId || "")];
+  if (!destination) throw new Error("Unknown destination key");
+  const sheet = SpreadsheetApp.openById(destination.spreadsheetId).getSheetByName(destination.sheetName);
+  if (destination.targetGid!=null && (!sheet || sheet.getSheetId()!==destination.targetGid)) throw new Error("ชื่อแท็บและ gid ปลายทางไม่ตรงกัน");
+  if (!sheet) throw new Error("Destination sheet was not found: " + destination.sheetName);
+  clearSourceSync_(sheet);
+  console.log("Source Sync cleared: " + jobId + " / " + destination.sheetName);
+}
+
+function normalizeRows_(rows, width) {
+  return rows.map(function(row) {
+    if (!Array.isArray(row)) row = [];
+    const out = [];
+    for (let c = 0; c < width; c++) {
+      let value = c < row.length ? row[c] : "";
+      if (value === null || value === undefined || typeof value === "object") {
+        value = value == null ? "" : String(value);
+      }
+      if (typeof value === "string") {
+        value = value.replace(/\u0000/g, "").trim();
+        if (value.charAt(0) === "=") value = "'" + value;
+        if (value.length > 50000) value = value.slice(0, 50000);
+      }
+      out.push(value);
+    }
+    return out;
+  });
+}
+
+function ensureSheetSize_(sheet, neededRows, neededCols) {
+  if (sheet.getMaxRows() < neededRows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
+  }
+  if (sheet.getMaxColumns() < neededCols) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), neededCols - sheet.getMaxColumns());
+  }
+}
+
+function verifyToken_(provided) {
+  const expected = PropertiesService.getScriptProperties().getProperty("UPLOAD_TOKEN");
+  if (!expected || String(provided || "") !== expected) throw new Error("Invalid UPLOAD_TOKEN");
+}
+
+function cleanupBatchStates_(props) {
+  const now = Date.now();
+  const all = props.getProperties();
+  Object.keys(all).forEach(function(key) {
+    if (key.indexOf("DCP_BATCH_") !== 0) return;
+    try {
+      const state = JSON.parse(all[key]);
+      if (!state.updatedAt || now - state.updatedAt > 86400000) props.deleteProperty(key);
+    } catch (_) {
+      props.deleteProperty(key);
+    }
+  });
+}
+
+function toPositiveInt_(value, name) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1) throw new Error(name + " is invalid");
+  return n;
+}
+
+function toNonNegativeInt_(value, name) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw new Error(name + " is invalid");
+  return n;
+}
+
+function json_(value) {
+  return ContentService
+    .createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+</script>
+
+  <script>
+  "use strict";
+  const JOB_TEMPLATES = [
+    {id:"001",name:"001 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_0_/edit?gid=1041640326",mode:"append",maxCols:19,formula:"T:AA",purpose:"อัปเดตข้อมูลการรับยาเข้า–ออก",filterItemKeys:["23","373"]},
+    {"id": "all003", "name": "003 all.xls", "sheet": "Table", "url": "https://docs.google.com/spreadsheets/d/DCP_TARGET_1_/edit#gid=362454151", "mode": "replaceAll", "headers": ["ItemKey", "HCode", "TMTID", "Med", "DrugCat", "Mims", "Strength", "Conc", "Add Date", "ENName", "IsDisabled", "Note"], "purpose": "ทะเบียนยาทั้งหมด"},
+    {id:"003",name:"003 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_2_/edit?gid=926924762",mode:"replaceData",maxCols:11,formula:"L เป็นต้นไป",purpose:"อัปเดตรายการยาที่มีในระบบ"},
+    {id:"004",name:"004 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_3_/edit?gid=611245586",mode:"replaceData",maxCols:12,formula:"M เป็นต้นไป",purpose:"อัปเดทยารอรับเข้า"},
+    {id:"005",name:"005 up.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_4_/edit?gid=1404997588",mode:"append",maxCols:7,formula:"H:I",purpose:"อัปเดตรายการยาที่ไม่มีให้เบิก"},
+    {id:"007",name:"007 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_5_/edit?gid=1415297348",mode:"append",maxCols:17,formula:"R:Z",purpose:"อัปเดตรายการยาที่รับเข้า"},
+    {id:"015",name:"015 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_6_/edit?gid=913405313",mode:"append",purpose:"บันทึกแพ้ยา"},
+    {id:"016",name:"016 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_7_/edit?gid=474152114",mode:"append",maxCols:12,formula:"M:N",purpose:"บันทึกการคืนยาจากหอผู้ป่วย"},
+    {id:"019",name:"019 mims.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_8_/edit?gid=1342448914",mode:"replaceAll",purpose:"อัปเดตฐานข้อมูลรหัสยา"},
+    {id:"034cx",name:"034cx update.xls",sheet:"Table1",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_9_/edit?gid=1685452114",mode:"append",maxCols:18,formula:"S:AB",purpose:"อัปเดตการขายยาเคมีบำบัด"},
+    {id:"040",name:"040 update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_10_/edit?gid=1570323313",mode:"append",maxCols:14,formula:"O เป็นต้นไป",purpose:"อัปเดตการผลิตยาเคมีบำบัด",note:"การคำนวณ conc ยังอ้างอิงกระบวนการเดิมตามหมายเหตุในไฟล์กำหนด"},
+    {id:"adjust",name:"adjust update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_11_/edit?gid=1522212512",mode:"append",maxCols:7,formula:"H เป็นต้นไป",purpose:"อัปเดตข้อมูลปรับยอด"},
+    {id:"AN",name:"AN up.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_12_/edit?gid=1463871757",mode:"firstBlankB",purpose:"อัปเดตข้อมูล Admit/Discharge",sourceFirstBlankB:true},
+    {id:"cn",name:"cn up.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_13_/edit?gid=1333474993",mode:"append",purpose:"นับ Visit ผู้รับบริการ OPD"},
+    {id:"CO02DXV1",name:"CO02DXV1.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_14_/edit?gid=1184333991",mode:"append",purpose:"บันทึก Chemotherapy order"},
+    {id:"con",name:"con update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_15_/edit?gid=1531910862",mode:"append",maxCols:10,formula:"K เป็นต้นไป",purpose:"บันทึก Continue order IPD"},
+    {id:"control",name:"control update.xls",sheet:"Table1",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_16_/edit?gid=532747729",mode:"append",maxCols:18,formula:"S เป็นต้นไป",purpose:"บันทึกการใช้ยาวัตถุออกฤทธิ์"},
+    {id:"HN",name:"HN update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_17_/edit?gid=339896195",mode:"append",purpose:"อัปเดต HN กับเลข 13 หลัก"},
+    {id:"hnandan",name:"hnandan.xls",sheet:"AN",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_15_/edit?gid=1531910862",mode:"append",purpose:"ข้อมูลอ้างอิง AN"},
+    {id:"HNandNation",name:"HNandNation.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_18_/edit?gid=2022907697",mode:"append",purpose:"บันทึกผู้ป่วยใหม่"},
+    {id:"HNCIDDX",name:"HNCIDDX.xls",sheet:"HNDX",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_9_/edit?gid=1469854323",mode:"append",maxCols:10,formula:"K เป็นต้นไป",purpose:"ข้อมูลอ้างอิง Diagnosis"},
+    {id:"list2",name:"list2.xls",sheet:"List",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_19_/edit?gid=165066739",mode:"replaceAll",maxCols:29,formula:"AD เป็นต้นไป",purpose:"อัปเดตรายการยา/สินค้า"},
+    {id:"mrc",name:"mrc update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_20_/edit?gid=1265525802",mode:"append",modeEditable:true,purpose:"บันทึกยาเดิมผู้ป่วย"},
+    {id:"rate1317",name:"1317 Rate.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_21_/edit#gid=1805618502",headers:["รหัส","ชื่อรายการ","เดือน","ปริมาณรับ","ปริมาณจ่าย","หน่วย","ราคาต่อหน่วย(รับล่าสุด)","ราคาขาย(ปัจจุบัน)"],mode:"append",maxCols:8,formula:"I เป็นต้นไป",purpose:"ปริมาณรับ–จ่ายและราคายารายเดือน",reconcileColumns:[0,1,2,3,4,5,6,7]},
+    {id:"nar",name:"nar update.xls",sheet:"Table1",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_22_/edit?gid=1444976330",mode:"append",maxCols:18,formula:"S เป็นต้นไป",purpose:"บันทึกการใช้ยาเสพติด",reconcileColumns:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]},
+    {id:"newmedpost",name:"newmedpost.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_23_/edit?gid=160167343",mode:"append",modeEditable:true,purpose:"บันทึกการส่งยาทางไปรษณีย์"},
+    {id:"one",name:"one update.xls",sheet:"Table",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_24_/edit?gid=1104631796",mode:"append",modeEditable:true,purpose:"บันทึก One day order IPD"},
+    {id:"po",name:"po update.xls",sheet:"Table",sourceSheet:"Table",destinationSheet:"PO",url:"https://docs.google.com/spreadsheets/d/DCP_TARGET_5_/edit",mode:"append",modeEditable:true,purpose:"ข้อมูลอ้างอิง PO"}
+  ];
+
+  const privateUrls=JSON.parse(localStorage.getItem("dcp_fast_destinations")||"{}");
+  const DEFAULT_JOBS=JOB_TEMPLATES.filter(j=>privateUrls[j.id]).map(j=>({...j,url:privateUrls[j.id]}));
+  const storageKey="dcp_fast_jobs_v194";
+  const JOBS=JSON.parse(localStorage.getItem(storageKey)||"null")??DEFAULT_JOBS.map(j=>({...j}));
+  const state = {jobs:[],busy:false};
+  const el = id => document.getElementById(id);
+  const MODE_LABELS = {append:"ต่อท้ายข้อมูลเดิม",replaceData:"แทนข้อมูลตั้งแต่แถว 2",replaceAll:"แทนข้อมูลทั้งชีต",firstBlankB:"เริ่มที่แถวแรกซึ่ง B ว่าง"};
+  const $queue=el("queue"),$file=el("fileInput"),$drop=el("dropZone"),$log=el("logList");
+
+  function normalizeFilename(name){
+    return String(name||"").trim().toLowerCase().replace(/\.(xlsx|xls)$/i,"").replace(/\s*\(\d+\)\s*$/,"").replace(/[_\s]+/g," ").trim();
+  }
+  function configForFilename(name){
+    const key=normalizeFilename(name);
+    return JOBS.find(j=>normalizeFilename(j.name)===key)||null;
+  }
+  function sourceSheetFor(cfg){return cfg.sourceSheet||cfg.sheet}
+  function destinationSheetFor(cfg){return cfg.destinationSheet||cfg.sheet}
+  function isBlank(v){return v===null||v===undefined||String(v).replace(/\u00a0/g," ").trim()==="";}
+  function cleanCell(v){
+    if(v===null||v===undefined)return "";
+    if(typeof v==="string")return v.replace(/\u0000/g,"").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
+    return v;
+  }
+  function colName(n){let s="";for(let x=n;x>0;x=Math.floor((x-1)/26))s=String.fromCharCode(65+(x-1)%26)+s;return s}
+  function mask(v){
+    const s=String(v??"");if(s.length<=4)return "••••";return s.slice(0,2)+"•".repeat(Math.min(8,s.length-4))+s.slice(-2);
+  }
+  function potentiallySensitive(h){return /(^|\b)(hn|an|cid)(\b|$)|เลข.*บัตร|ประชาชน|patient.?id/i.test(String(h||""))}
+  function sheetCell(ws,row,col){
+    if(Array.isArray(ws))return ws[row]&&ws[row][col];
+    if(Array.isArray(ws["!data"]))return ws["!data"][row]&&ws["!data"][row][col];
+    return ws[XLSX.utils.encode_cell({r:row,c:col})];
+  }
+  function displayedCellValue(ws,row,col){
+    const cell=sheetCell(ws,row,col);
+    if(!cell)return "";
+    if(cell.w!==undefined&&cell.w!==null)return cell.w;
+    try{return XLSX.utils.format_cell(cell)}catch(_){return cell.v??""}
+  }
+  function modeClass(mode){return mode==="replaceAll"?"bad":mode==="replaceData"||mode==="firstBlankB"?"warn":"ok"}
+  function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+  function nowTime(){return new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+  function log(message,type="info"){
+    const row=document.createElement("div");row.className="log-row";
+    const color=type==="error"?"var(--red)":type==="success"?"var(--green)":"inherit";
+    row.innerHTML=`<span class="log-time">${nowTime()}</span><span style="color:${color}">${escapeHtml(message)}</span>`;
+    $log.prepend(row);
+  }
+  function setBusy(value){state.busy=value;render()}
+
+  function updateAppStatus(){
+    const jobs=state.jobs;
+    const counts={
+      imported:jobs.length,
+      cleaned:jobs.filter(j=>["ready","sending","sent","sendError"].includes(j.status)).length,
+      ready:jobs.filter(j=>j.status==="ready"||j.status==="sendError").length,
+      sent:jobs.filter(j=>j.status==="sent").length
+    };
+    el("statusImported").textContent=counts.imported.toLocaleString();
+    el("statusCleaned").textContent=counts.cleaned.toLocaleString();
+    el("statusReady").textContent=counts.ready.toLocaleString();
+    el("statusSent").textContent=counts.sent.toLocaleString();
+
+    const statusBox=el("appStatus");
+    const active=jobs.find(j=>j.status==="sending")||jobs.find(j=>j.status==="cleaning");
+    const errors=jobs.filter(j=>["error","sendError","unmatched"].includes(j.status));
+    const waiting=jobs.filter(j=>j.status==="waiting");
+    const ready=jobs.filter(j=>j.status==="ready"||j.status==="sendError");
+    let style="",icon="●",title="พร้อมใช้งาน",detail="เลือกหรือลากไฟล์ Excel มาวางเพื่อเริ่มทำงาน",progress=0;
+
+    if(active){
+      const sending=active.status==="sending";
+      style="working";icon=sending?"☁️":"🧹";
+      title=sending?"กำลังส่งข้อมูล":"กำลังอ่านและคลีนข้อมูล";
+      detail=`${active.file.name} · ${Math.max(0,Math.min(100,active.progress||0))}%`;
+      progress=Math.max(3,Math.min(100,active.progress||0));
+    }else if(!jobs.length){
+      progress=0;
+    }else if(errors.length){
+      style="error";icon="⚠️";title="มีรายการที่ต้องตรวจสอบ";
+      detail=`${errors.length.toLocaleString()} ไฟล์มีปัญหา${ready.length?` · ยังมี ${ready.length.toLocaleString()} ไฟล์พร้อมส่ง`:""}`;
+      progress=jobs.length?Math.round(counts.sent/jobs.length*100):0;
+    }else if(ready.length){
+      style="ready";icon="📤";title="คลีนข้อมูลแล้ว พร้อมส่ง";
+      detail=`${ready.length.toLocaleString()} ไฟล์ · ${jobs.reduce((n,j)=>n+(j.status==="ready"&&j.rows?Math.max(0,j.rows.length-1):0),0).toLocaleString()} แถวรอส่งไป Google Sheets`;
+      progress=jobs.length?Math.round((counts.cleaned+counts.sent)/(jobs.length*2)*100):50;
+    }else if(waiting.length){
+      style="ready";icon="📥";title="นำเข้าไฟล์แล้ว รอคลีน";
+      detail=`มี ${waiting.length.toLocaleString()} ไฟล์รอประมวลผล กด “คลีนทั้งหมด” เพื่อเริ่ม`;
+      progress=jobs.length?Math.round((jobs.length-waiting.length)/jobs.length*50):0;
+    }else if(counts.sent===jobs.length){
+      style="success";icon="✅";title="งานทั้งหมดเสร็จสมบูรณ์";
+      detail=`ส่งสำเร็จ ${counts.sent.toLocaleString()} ไฟล์แล้ว`;
+      progress=100;
+    }else{
+      detail="ตรวจสอบรายการในคิวงานเพื่อดำเนินการต่อ";
+    }
+
+    statusBox.className=`panel app-status ${style}`.trim();
+    el("statusIcon").textContent=icon;
+    el("statusTitle").textContent=title;
+    el("statusDetail").textContent=detail;
+    el("overallProgress").style.width=`${progress}%`;
+    el("statusUpdated").textContent=`อัปเดตล่าสุด: ${nowTime()}`;
+  }
+
+  function openModal(id){el(id).classList.add("open")}
+  function closeModal(id){el(id).classList.remove("open")}
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+  document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModal(m.id)}));
+
+  $drop.addEventListener("click",()=>!state.busy&&$file.click());
+  $drop.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!state.busy){e.preventDefault();$file.click()}});
+  ["dragenter","dragover"].forEach(n=>$drop.addEventListener(n,e=>{e.preventDefault();$drop.classList.add("drag")}));
+  ["dragleave","drop"].forEach(n=>$drop.addEventListener(n,e=>{e.preventDefault();$drop.classList.remove("drag")}));
+  $drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+  $file.addEventListener("change",()=>{addFiles($file.files);$file.value=""});
+
+  async function addFiles(fileList){
+    if(state.busy)return;
+    const files=[...fileList].filter(f=>/\.(xls|xlsx)$/i.test(f.name));
+    if(!files.length){alert("กรุณาเลือกไฟล์ .xls หรือ .xlsx");return}
+    for(const file of files){
+      const duplicate=state.jobs.find(j=>j.file.name===file.name&&j.file.size===file.size&&j.file.lastModified===file.lastModified);
+      if(duplicate){log(`ข้ามไฟล์ซ้ำ: ${file.name}`);continue}
+      const cfg=configForFilename(file.name);
+      state.jobs.push({uid:crypto.randomUUID?crypto.randomUUID():Date.now()+"_"+Math.random(),file,cfg,status:cfg?"waiting":"unmatched",message:cfg?"รอคลีน":"ไม่พบชื่อไฟล์ในตารางกำหนด",progress:0,mode:cfg?cfg.mode:"append",rows:null,headers:null,sheetFound:null,stats:null});
+      log(cfg?`เพิ่ม ${file.name}: ต้นทาง ${sourceSheetFor(cfg)} → ปลายทาง ${destinationSheetFor(cfg)}`:`เพิ่ม ${file.name} แต่ยังไม่พบปลายทาง`,cfg?"info":"error");
+    }
+    render();
+  }
+
+  function render(){
+    const jobs=state.jobs;
+    updateAppStatus();
+    el("totalCount").textContent=jobs.length.toLocaleString();
+    el("readyCount").textContent=jobs.filter(j=>j.status==="ready"||j.status==="sendError").length.toLocaleString();
+    el("rowCount").textContent=jobs.reduce((n,j)=>n+(j.rows?Math.max(0,j.rows.length-1):0),0).toLocaleString();
+    el("sentCount").textContent=jobs.filter(j=>j.status==="sent").length.toLocaleString();
+    el("clearQueue").disabled=state.busy||!jobs.length;
+    el("cleanAll").disabled=state.busy||!jobs.some(j=>j.cfg&&["waiting","error"].includes(j.status));
+    el("sendAll").disabled=state.busy||!jobs.some(j=>j.status==="ready"||j.status==="sendError");
+    if(!jobs.length){$queue.innerHTML='<div class="panel queue-empty" id="emptyState"><div style="font-size:40px;margin-bottom:8px">📄</div>ยังไม่มีไฟล์ในคิว</div>';return}
+    $queue.innerHTML=jobs.map(job=>{
+      const cfg=job.cfg;
+      const statusLabel={waiting:"รอคลีน",cleaning:"กำลังคลีน",ready:"พร้อมส่ง",sending:"กำลังส่ง",sent:"ส่งสำเร็จ",sendError:"ส่งไม่สำเร็จ—กดส่งซ้ำได้",error:"ผิดพลาด",unmatched:"ไม่พบปลายทาง"}[job.status]||job.status;
+      const statusClass=job.status==="sent"||job.status==="ready"?"ok":job.status==="error"||job.status==="sendError"||job.status==="unmatched"?"bad":job.status==="sending"||job.status==="cleaning"?"info":"";
+      const details=cfg?`${cfg.purpose} · ต้นทาง ${sourceSheetFor(cfg)} → ปลายทาง ${destinationSheetFor(cfg)}${job.rows?` · ${job.rows.length.toLocaleString()} แถว × ${job.headers.length} คอลัมน์`:""}`:job.message;
+      const modeControl=cfg&&cfg.modeEditable
+        ? `<select class="operation" data-action="mode" data-uid="${job.uid}" ${state.busy?"disabled":""}><option value="append" ${job.mode==="append"?"selected":""}>ต่อท้าย (ค่าเริ่มต้น)</option><option value="replaceAll" ${job.mode==="replaceAll"?"selected":""}>แทนข้อมูลทั้งชีต</option></select>`
+        : cfg?`<span class="badge ${modeClass(job.mode)}">${MODE_LABELS[job.mode]}</span>`:"";
+      return `<article class="panel job">
+        <div>
+          <div class="job-head"><div class="file-icon">📊</div><div style="min-width:0">
+            <div class="job-title">${escapeHtml(job.file.name)}</div><div class="job-sub">${escapeHtml(details)}</div>
+            <div class="badges"><span class="badge ${statusClass}">${statusLabel}</span>
+              ${cfg?`<span class="badge info">ต้นทาง: ${escapeHtml(sourceSheetFor(cfg))}</span><span class="badge ok">ปลายทาง: ${escapeHtml(destinationSheetFor(cfg))}</span>`:""}
+              ${cfg&&cfg.maxCols?`<span class="badge warn">ส่ง A:${colName(cfg.maxCols)} · กันสูตร ${escapeHtml(cfg.formula)}</span>`:""}
+              ${cfg&&cfg.modeEditable?'<span class="badge warn">เงื่อนไขใน Excel ว่าง—ตรวจวิธีส่ง</span>':""}
+              ${cfg&&cfg.filterItemKeys?'<span class="badge warn">ตัด ItemKey 23, 373</span>':""}
+              ${job.syncStats?`<span class="badge ok">ใหม่ ${job.syncStats.newRows.toLocaleString()} · ข้ามเดิม ${job.syncStats.skippedRows.toLocaleString()}</span>`:""}
+            </div>
+            ${job.message&&(job.status==="error"||job.status==="sendError")?`<div class="job-sub" style="color:var(--red)">${escapeHtml(job.message)}</div>`:""}
+          </div></div>
+          <div class="progress"><i style="width:${job.progress||0}%"></i></div>
+        </div>
+        <div class="job-actions">${modeControl}
+          ${cfg?`<a class="btn btn-light btn-sm" href="${cfg.url}" target="_blank" rel="noopener">เปิดชีต</a>`:""}
+          <button class="btn btn-light btn-sm" data-action="clean" data-uid="${job.uid}" ${state.busy||!cfg?"disabled":""}>คลีน</button>
+          <button class="btn btn-light btn-sm" data-action="preview" data-uid="${job.uid}" ${!job.rows?"disabled":""}>พรีวิว</button>
+          <button class="btn btn-light btn-sm" data-action="download" data-uid="${job.uid}" ${!job.rows?"disabled":""}>ดาวน์โหลด</button>
+          <button class="btn btn-primary btn-sm" data-action="send" data-uid="${job.uid}" ${state.busy||!(job.status==="ready"||job.status==="sendError")?"disabled":""}>ส่งไฟล์นี้</button>
+          <button class="btn btn-danger btn-sm" data-action="remove" data-uid="${job.uid}" ${state.busy?"disabled":""}>ลบ</button>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  $queue.addEventListener("change",e=>{
+    if(e.target.dataset.action!=="mode")return;
+    const job=state.jobs.find(j=>j.uid===e.target.dataset.uid);if(!job)return;
+    job.mode=e.target.value;if(job.rows)job.status="ready";log(`เปลี่ยนวิธีส่ง ${job.file.name}: ${MODE_LABELS[job.mode]}`);render();
+  });
+  $queue.addEventListener("click",async e=>{
+    const button=e.target.closest("[data-action]");if(!button)return;
+    const job=state.jobs.find(j=>j.uid===button.dataset.uid);if(!job)return;
+    const action=button.dataset.action;
+    if(action==="remove"){state.jobs=state.jobs.filter(j=>j.uid!==job.uid);render();return}
+    if(action==="clean"){await cleanJob(job);return}
+    if(action==="preview"){showPreview(job);return}
+    if(action==="download"){downloadJob(job);return}
+    if(action==="send"){await sendJob(job);return}
+  });
+
+  async function cleanJob(job,internal=false){
+    if(!job.cfg||(state.busy&&!internal))return;
+    job.status="cleaning";job.progress=12;job.message="";render();
+    const startedAt=performance.now();
+    try{
+      if(!window.XLSX)throw new Error("โหลดตัวอ่าน Excel ไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดใหม่");
+      const data=await job.file.arrayBuffer();job.progress=30;render();
+      const meta=XLSX.read(data,{type:"array",bookSheets:true});
+      const sourceSheet=sourceSheetFor(job.cfg);
+      const actualSheet=meta.SheetNames.find(n=>n===sourceSheet)||meta.SheetNames.find(n=>n.toLowerCase()===sourceSheet.toLowerCase())||(job.cfg.id==="rate1317"&&meta.SheetNames.length===1?meta.SheetNames[0]:null);
+      if(!actualSheet)throw new Error(`ไม่พบชีตต้นทาง "${sourceSheet}" (พบ: ${meta.SheetNames.join(", ")})`);
+      const wb=XLSX.read(data,{type:"array",dense:true,cellDates:false,cellStyles:false,cellNF:false,sheets:actualSheet});
+      job.sheetFound=actualSheet;
+      const ws=wb.Sheets[actualSheet];
+      if(!ws["!ref"])throw new Error("ชีตไม่มีข้อมูล");
+      const sourceRange=XLSX.utils.decode_range(ws["!ref"]);
+      const readRange={s:{r:sourceRange.s.r,c:sourceRange.s.c},e:{r:sourceRange.e.r,c:sourceRange.e.c}};
+      if(job.cfg.maxCols)readRange.e.c=Math.min(readRange.e.c,readRange.s.c+job.cfg.maxCols-1);
+      const raw=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:"",blankrows:true,range:readRange});
+      let width=0;
+      const entries=[];
+      for(let i=0;i<raw.length;i++){
+        const source=raw[i]||[];
+        let last=source.length;
+        while(last>0&&isBlank(source[last-1]))last--;
+        if(!last)continue;
+        if(last>width)width=last;
+        entries.push({sourceRow:readRange.s.r+i,row:source});
+      }
+      if(job.cfg.id==="rate1317"){
+        const headerIndex=entries.findIndex(({row})=>job.cfg.headers.every((h,i)=>String(row[i]??"").replace(/\s/g,"")===h));
+        if(headerIndex<0)throw new Error("หัวตาราง 1317 Rate ต้องตรงกับ 8 คอลัมน์ A–H ของชีตปลายทาง");
+        entries.splice(0,headerIndex);
+      }
+      if(!entries.length)throw new Error("ชีตไม่มีข้อมูล");
+      if(job.cfg.maxCols)width=Math.min(width,job.cfg.maxCols);
+      let rows=entries.map(entry=>{
+        const row=new Array(width);
+        for(let c=0;c<width;c++)row[c]=cleanCell(entry.row[c]);
+        return row;
+      });
+      if(job.cfg.id==="all003"){
+        if(rows.length<2||width!==job.cfg.headers.length||job.cfg.headers.some((h,i)=>rows[0][i]!==h))throw new Error("003 all ต้องมีข้อมูลและหัวคอลัมน์ ItemKey ถึง Note ครบ 12 ช่อง");
+        // Keep source text verbatim, including internal spaces in medicine descriptions.
+        rows=entries.map(({row})=>Array.from({length:width},(_,i)=>row[i]??""));
+      }
+      const headers=rows[0].map((v,i)=>String(v||`Column ${colName(i+1)}`).trim());
+      const idCols=headers.map((h,i)=>potentiallySensitive(h)||/รหัส|code|item.?key|เลข/i.test(h)?i:-1).filter(i=>i>=0);
+      for(let r=1;r<rows.length;r++)for(const c of idCols){
+        const formatted=cleanCell(displayedCellValue(ws,entries[r].sourceRow,readRange.s.c+c));
+        if(!isBlank(formatted))rows[r][c]=String(formatted);
+      }
+      // nar is append-only and reconciled against the destination. Keep every
+      // source row, but normalize its cell values to the text displayed by
+      // Excel so dates/numbers match Google Sheets display values reliably.
+      // All 18 columns, including the patient name, remain part of both the
+      // uploaded row and the reconciliation key for exact row preservation.
+      if(job.cfg.id==="rate1317"){
+        for(let r=1;r<rows.length;r++){
+          rows[r][2]=String(cleanCell(displayedCellValue(ws,entries[r].sourceRow,readRange.s.c+2)));
+          for(const c of [3,4,6,7]){
+            const value=rows[r][c];
+            if(typeof value==="string"&&/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value))rows[r][c]=Number(value.replace(/,/g,""));
+          }
+        }
+      }else if(Array.isArray(job.cfg.reconcileColumns)&&job.cfg.reconcileColumns.length){
+        for(let r=1;r<rows.length;r++)for(let c=0;c<width;c++){
+          const displayed=cleanCell(displayedCellValue(ws,entries[r].sourceRow,readRange.s.c+c));
+          rows[r][c]=isBlank(displayed)?"":String(displayed);
+        }
+      }
+      let repeated=0;
+      rows=[rows[0],...rows.slice(1).filter(r=>{
+        const same=headers.every((h,c)=>String(r[c]??"").trim()===String(rows[0][c]??"").trim());
+        if(same)repeated++;return !same;
+      })];
+      let filtered=0;
+      if(job.cfg.filterItemKeys){
+        const itemCol=headers.findIndex(h=>String(h).replace(/\s/g,"").toLowerCase()==="itemkey");
+        if(itemCol<0)throw new Error("ไม่พบคอลัมน์ ItemKey จึงไม่สามารถตัด 23 และ 373 ได้อย่างปลอดภัย");
+        const reject=new Set(job.cfg.filterItemKeys.map(String));
+        rows=[rows[0],...rows.slice(1).filter(r=>{const hit=reject.has(String(r[itemCol]??"").trim());if(hit)filtered++;return !hit})];
+      }
+      let beforeBlankB=0;
+      if(job.cfg.sourceFirstBlankB){
+        const index=rows.slice(1).findIndex(r=>isBlank(r[1]));
+        if(index<0)throw new Error("ไม่พบแถวข้อมูลแรกที่คอลัมน์ B ว่างตามเงื่อนไข AN up");
+        beforeBlankB=index;
+        rows=[rows[0],...rows.slice(index+1)];
+      }
+      if(rows.length<2&&job.mode!=="replaceAll")throw new Error("ไม่เหลือแถวข้อมูลสำหรับส่ง");
+      job.headers=headers.slice(0,width);job.rows=rows;job.stats={repeated,filtered,beforeBlankB,width};
+      job.status="ready";job.progress=100;job.message="";
+      const seconds=((performance.now()-startedAt)/1000).toFixed(1);
+      log(`คลีน ${job.file.name} สำเร็จใน ${seconds} วินาที: ${Math.max(0,rows.length-1).toLocaleString()} แถว, ${width} คอลัมน์${filtered?`, ตัด ItemKey ${filtered} แถว`:""}${repeated?`, ตัดหัวตารางซ้ำ ${repeated} แถว`:""}`,"success");
+    }catch(error){job.status="error";job.progress=0;job.message=error.message;log(`${job.file.name}: ${error.message}`,"error")}
+    render();
+  }
+
+  async function cleanAll(){
+    if(state.busy)return;setBusy(true);
+    try{for(const job of state.jobs)if(job.cfg&&["waiting","error"].includes(job.status))await cleanJob(job,true)}
+    finally{setBusy(false)}
+  }
+
+  function dataRowsForSend(job){
+    if(job.mode==="replaceAll")return job.rows;
+    return job.rows.slice(1);
+  }
+  function confirmDestructive(job){
+    const destinationSheet=destinationSheetFor(job.cfg);
+    if(job.mode==="replaceAll")return confirm(`ยืนยันแทนข้อมูลทั้งชีต "${destinationSheet}" สำหรับ ${job.file.name}?\n\nข้อมูลเดิมในชีตนี้จะถูกล้างก่อนวางข้อมูลใหม่`);
+    if(job.mode==="replaceData")return confirm(`ยืนยันแทนข้อมูลตั้งแต่แถว 2 เฉพาะคอลัมน์ A:${colName(job.cfg.maxCols)} สำหรับ ${job.file.name}?\n\nคอลัมน์สูตรจะไม่ถูกล้าง`);
+    return confirm(`ยืนยันส่ง ${job.file.name}\n${Math.max(0,dataRowsForSend(job).length).toLocaleString()} แถว → ${destinationSheet}\nวิธี: ${MODE_LABELS[job.mode]}`);
+  }
+  function getSettings(){
+    return {url:(localStorage.getItem("dcp_webapp_url")||"").trim(),token:(sessionStorage.getItem("dcp_upload_token")||"").trim()};
+  }
+  function validateSettings(){
+    const s=getSettings();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(s.url)||!s.token){openModal("setupModal");throw new Error("กรุณาตั้งค่า Web App URL และ UPLOAD_TOKEN ก่อน")}
+    return s;
+  }
+  function gatewayResponseError(response,text,request){
+    const sample=String(text||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
+    const lower=(String(text||"")+" "+String(response.url||"")).toLowerCase();
+    if(lower.includes("accounts.google.com")||lower.includes("servicelogin")||lower.includes("sign in")){
+      return "Gateway พาไปหน้าเข้าสู่ระบบ Google: Deploy ใหม่โดยตั้ง Execute as = Me และ Who has access = Anyone แล้วใช้ URL ที่ลงท้าย /exec";
+    }
+    if(request&&request.action&&request.action!=="ping"&&(response.status===404||lower.includes("page not found")||lower.includes("ไม่พบหน้าที่ขอ"))){
+      return `Google ปฏิเสธคำขอข้อมูลก่อนถึง Gateway (HTTP ${response.status}) ไม่ได้หมายความว่า Deployment หาย · ระบบแบ่งข้อมูลเป็นชุดเล็กแล้ว กรุณาลองส่งอีกครั้ง`;
+    }
+    if(response.status===404||lower.includes("page not found")||lower.includes("ไม่พบหน้าที่ขอ")){
+      return "ไม่พบ Web App Deployment: ตรวจว่าใช้ URL จาก Deploy → Manage deployments และลงท้าย /exec (ไม่ใช่ /dev)";
+    }
+    if((response.headers.get("content-type")||"").toLowerCase().includes("text/html")||/^\s*</.test(text)){
+      return `Gateway ส่งหน้า HTML แทน JSON (HTTP ${response.status}). ตรวจ Who has access = Anyone และสร้าง New version${sample?` · ตอบกลับ: ${sample}`:""}`;
+    }
+    return `Gateway ตอบกลับไม่ใช่ JSON (HTTP ${response.status})${sample?` · ตอบกลับ: ${sample}`:""}`;
+  }
+  async function api(request){
+    const s=validateSettings();
+    const mapping=JOBS.find(j=>j.id===request.jobId);
+    const body=JSON.stringify({...request,jobId:mapping?.gatewayKey||request.jobId,token:s.token});
+    const maxAttempts=request&&request.action==="uploadChunk"?2:1;
+    for(let attempt=0;attempt<maxAttempts;attempt++){
+      let response;
+      try{
+        response=await fetch(s.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body,redirect:"follow",cache:"no-store",credentials:"omit"});
+      }catch(error){
+        if(attempt+1<maxAttempts){await new Promise(resolve=>setTimeout(resolve,450));continue}
+        throw new Error(`เชื่อมต่อ Gateway ไม่ได้: ${error&&error.message?error.message:"Network error"} · ตรวจอินเทอร์เน็ตและ URL /exec`);
+      }
+      const responseText=await response.text();let result;
+      try{result=JSON.parse(responseText)}catch(_){
+        const retryable=response.status===404||response.status===429||response.status>=500||/^\s*</.test(responseText);
+        if(retryable&&attempt+1<maxAttempts){await new Promise(resolve=>setTimeout(resolve,450));continue}
+        throw new Error(gatewayResponseError(response,responseText,request));
+      }
+      if(!result.ok)throw new Error(result.error||`Gateway ปฏิเสธคำขอ (HTTP ${response.status})`);
+      return result;
+    }
+    throw new Error("เชื่อมต่อ Gateway ไม่สำเร็จหลังทดลองส่งซ้ำ");
+  }
+
+  function buildUploadChunks(rows){
+    const maxRows=250,maxBytes=768*1024,hardRowBytes=8*1024*1024;
+    const encoder=new TextEncoder(),chunks=[];
+    let current=[],currentBytes=4096;
+    for(const row of rows){
+      const rowBytes=encoder.encode(JSON.stringify(row)).length+1;
+      if(rowBytes>hardRowBytes)throw new Error("พบข้อมูลหนึ่งแถวใหญ่เกิน 8 MB กรุณาตรวจช่องข้อความหรือไฟล์ต้นทาง");
+      if(current.length&&(current.length>=maxRows||currentBytes+rowBytes>maxBytes)){
+        chunks.push(current);current=[];currentBytes=4096;
+      }
+      current.push(row);currentBytes+=rowBytes;
+    }
+    if(current.length)chunks.push(current);
+    return chunks;
+  }
+
+  function canonicalUploadRow(row,width){
+    const values=[];
+    for(let c=0;c<width;c++){
+      let value=c<row.length?row[c]:"";
+      if(value===null||value===undefined||typeof value==="object")value=value==null?"":String(value);
+      if(typeof value==="string"){
+        value=value.replace(/\u0000/g,"").trim();
+        if(value.charAt(0)==="=")value="'"+value;
+        if(value.length>50000)value=value.slice(0,50000);
+      }
+      let token;
+      if(typeof value==="number")token="n:"+String(value);
+      else if(typeof value==="boolean")token="b:"+(value?"1":"0");
+      else token="s:"+String(value==null?"":value);
+      values.push(token.length+":"+token);
+    }
+    return values.join("");
+  }
+  async function hashUploadRow(row,width){
+    if(!crypto.subtle)throw new Error("เบราว์เซอร์นี้ไม่รองรับการตรวจ Source Sync กรุณาใช้ Chrome หรือ Edge รุ่นปัจจุบัน");
+    const bytes=new TextEncoder().encode(canonicalUploadRow(row,width));
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  }
+
+  const CACHE_DB_NAME="DataCleanerProRowCache";
+  const CACHE_DB_VERSION=1;
+  const CACHE_STORE="jobCaches";
+  const CACHE_VERSION_LIMIT=3;
+
+  function cacheFingerprintWords(row,width){
+    const text=canonicalUploadRow(row,width);
+    let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
+    for(let i=0;i<text.length;i++){
+      const k=text.charCodeAt(i);
+      h1=h2^Math.imul(h1^k,597399067);
+      h2=h3^Math.imul(h2^k,2869860233);
+      h3=h4^Math.imul(h3^k,951274213);
+      h4=h1^Math.imul(h4^k,2716044179);
+    }
+    h1=Math.imul(h3^(h1>>>18),597399067);
+    h2=Math.imul(h4^(h2>>>22),2869860233);
+    h3=Math.imul(h1^(h3>>>17),951274213);
+    h4=Math.imul(h2^(h4>>>19),2716044179);
+    h1^=h2^h3^h4;h2^=h1;h3^=h1;h4^=h1;
+    return [h1>>>0,h2>>>0,h3>>>0,h4>>>0];
+  }
+
+  async function buildCacheFingerprints(rows,width){
+    const words=new Uint32Array(rows.length*4);
+    for(let i=0;i<rows.length;i++){
+      const value=cacheFingerprintWords(rows[i],width);
+      words.set(value,i*4);
+      if(i>0&&i%5000===0)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return words;
+  }
+
+  function cacheFingerprintKey(words,offset){
+    return `${words[offset].toString(36)}.${words[offset+1].toString(36)}.${words[offset+2].toString(36)}.${words[offset+3].toString(36)}`;
+  }
+
+  function fingerprintPrefixMatches(currentWords,previousWords,rowCount){
+    const wordCount=Math.max(0,Number(rowCount)||0)*4;
+    if(!wordCount||currentWords.length<wordCount||previousWords.length<wordCount)return false;
+    for(let i=0;i<wordCount;i++)if(currentWords[i]!==previousWords[i])return false;
+    return true;
+  }
+
+  async function buildReconciliationFingerprints(rows,columns){
+    const words=new Uint32Array(rows.length*4);
+    for(let i=0;i<rows.length;i++){
+      const selected=columns.map(column=>column<rows[i].length?rows[i][column]:"");
+      const value=cacheFingerprintWords(selected,selected.length);
+      words.set(value,i*4);
+      if(i>0&&i%5000===0)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return words;
+  }
+
+  function summarizeReconciliationFingerprints(words){
+    const counts=new Map();
+    for(let offset=0;offset+3<words.length;offset+=4){
+      const key=cacheFingerprintKey(words,offset);
+      counts.set(key,(counts.get(key)||0)+1);
+    }
+    return Array.from(counts,([key,count])=>({key,count}));
+  }
+
+  function filterRowsByDestinationCounts(rows,words,existingCounts){
+    const available=new Map(Object.entries(existingCounts||{}).map(([key,count])=>[key,Number(count)||0]));
+    const used=new Map(),newRows=[];
+    let skippedRows=0;
+    for(let i=0;i<rows.length;i++){
+      const key=cacheFingerprintKey(words,i*4);
+      const consumed=used.get(key)||0;
+      if(consumed<(available.get(key)||0)){
+        used.set(key,consumed+1);
+        skippedRows++;
+      }else{
+        newRows.push(rows[i]);
+      }
+    }
+    return {rows:newRows,skippedRows};
+  }
+
+  function filterRowsByCachedVersions(rows,currentWords,versions,width){
+    const historicalMax=new Map();
+    const compatible=versions.filter(version=>version&&version.width===width&&version.hashBuffer instanceof ArrayBuffer);
+    for(const version of compatible){
+      const words=new Uint32Array(version.hashBuffer),counts=new Map();
+      for(let offset=0;offset+3<words.length;offset+=4){
+        const key=cacheFingerprintKey(words,offset);
+        counts.set(key,(counts.get(key)||0)+1);
+      }
+      for(const [key,count] of counts){if(count>(historicalMax.get(key)||0))historicalMax.set(key,count)}
+    }
+    const used=new Map(),newRows=[];
+    let skippedRows=0;
+    for(let i=0;i<rows.length;i++){
+      const key=cacheFingerprintKey(currentWords,i*4);
+      const consumed=used.get(key)||0,available=historicalMax.get(key)||0;
+      if(consumed<available){used.set(key,consumed+1);skippedRows++}
+      else newRows.push(rows[i]);
+    }
+    return {rows:newRows,skippedRows,versionsUsed:compatible.length};
+  }
+
+  function cacheVersionSignature(words){
+    let a=2166136261,b=2246822519,c=3266489917,d=668265263;
+    for(let i=0;i<words.length;i++){
+      const value=words[i];
+      a=Math.imul(a^value,16777619);
+      b=Math.imul(b^(value+i),3266489917);
+      c=Math.imul(c^(value>>>16),668265263);
+      d=Math.imul(d^(value<<1),374761393);
+    }
+    return [a,b,c,d].map(value=>(value>>>0).toString(16).padStart(8,"0")).join("");
+  }
+
+  function openCacheDb(){
+    return new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(new Error("เบราว์เซอร์ไม่รองรับแคช IndexedDB"));return}
+      const request=indexedDB.open(CACHE_DB_NAME,CACHE_DB_VERSION);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(CACHE_STORE))db.createObjectStore(CACHE_STORE,{keyPath:"jobId"})};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error("เปิดฐานข้อมูลแคชไม่สำเร็จ"));
+    });
+  }
+
+  async function readJobCache(jobId){
+    const db=await openCacheDb();
+    try{return await new Promise((resolve,reject)=>{const request=db.transaction(CACHE_STORE,"readonly").objectStore(CACHE_STORE).get(jobId);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error)})}
+    finally{db.close()}
+  }
+
+  async function saveJobCache(jobId,width,rowCount,words){
+    const previous=await readJobCache(jobId);
+    const versions=Array.isArray(previous&&previous.versions)?previous.versions:[];
+    const buffer=words.buffer.slice(words.byteOffset,words.byteOffset+words.byteLength);
+    const signature=cacheVersionSignature(words);
+    const distinct=versions.filter(version=>!(version&&version.width===width&&version.rowCount===rowCount&&version.signature===signature));
+    const record={jobId,updatedAt:Date.now(),versions:[{createdAt:Date.now(),width,rowCount,signature,hashBuffer:buffer},...distinct].slice(0,CACHE_VERSION_LIMIT)};
+    const db=await openCacheDb();
+    try{await new Promise((resolve,reject)=>{const request=db.transaction(CACHE_STORE,"readwrite").objectStore(CACHE_STORE).put(record);request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error)})}
+    finally{db.close()}
+    return record.versions.length;
+  }
+
+  async function clearAllJobCaches(){
+    const db=await openCacheDb();
+    try{await new Promise((resolve,reject)=>{const request=db.transaction(CACHE_STORE,"readwrite").objectStore(CACHE_STORE).clear();request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error)})}
+    finally{db.close()}
+  }
+
+  async function persistCacheAfterSuccess(job,allRows,prepared){
+    if(job.mode!=="append"||!prepared.cacheFingerprints)return;
+    try{
+      const count=await saveJobCache(job.cfg.gatewayKey||job.cfg.id,job.headers.length,allRows.length,prepared.cacheFingerprints);
+      log(`${job.file.name}: บันทึกแคชแล้ว ${count} รุ่น (รุ่นล่าสุด ${allRows.length.toLocaleString()} แถว)`,"success");
+    }catch(error){
+      log(`${job.file.name}: ส่งข้อมูลสำเร็จ แต่บันทึกแคชในเครื่องไม่สำเร็จ — ${error.message}`,"error");
+    }
+  }
+
+  function longestPrefixMatchingTail(sourceHashes,tailHashes){
+    if(!sourceHashes.length||!tailHashes.length)return 0;
+    const separator="|";
+    const combined=sourceHashes.concat([separator],tailHashes);
+    const prefix=new Array(combined.length).fill(0);
+    for(let i=1;i<combined.length;i++){
+      let j=prefix[i-1];
+      while(j>0&&combined[i]!==combined[j])j=prefix[j-1];
+      if(combined[i]===combined[j])j++;
+      prefix[i]=j;
+    }
+    return Math.min(sourceHashes.length,prefix[prefix.length-1]||0);
+  }
+
+  async function prepareRowsForAppend(job,allRows){
+    if(job.mode!=="append")return {rows:allRows,skippedRows:0,sourceRowsTotal:allRows.length,sourceBoundaryHash:"",sourceCycleReset:false};
+    if(Array.isArray(job.cfg.reconcileColumns)&&job.cfg.reconcileColumns.length){
+      const reconciliationWords=await buildReconciliationFingerprints(allRows,job.cfg.reconcileColumns);
+      const groups=summarizeReconciliationFingerprints(reconciliationWords);
+      const result={existingCounts:{},destinationRowsScanned:null};
+      for(let start=0;start<groups.length;start+=10000){
+        const part=await api({
+        action:"reconcileAppendRows",
+        jobId:job.cfg.id,
+        expectedDestinationSheet:destinationSheetFor(job.cfg),
+        columnCount:job.headers.length,
+        reconcileColumns:job.cfg.reconcileColumns,
+        fingerprints:groups.slice(start,start+10000)
+        });
+        if(result.destinationRowsScanned!==null&&result.destinationRowsScanned!==part.destinationRowsScanned)throw new Error("ชีตเปลี่ยนระหว่างตรวจข้อมูล กรุณากดส่งใหม่");
+        result.destinationRowsScanned=part.destinationRowsScanned;
+        Object.assign(result.existingCounts,part.existingCounts);
+      }
+      const compared=filterRowsByDestinationCounts(allRows,reconciliationWords,result.existingCounts);
+      const boundaryHash=allRows.length?await hashUploadRow(allRows[allRows.length-1],job.headers.length):"";
+      return {
+        rows:compared.rows,
+        skippedRows:compared.skippedRows,
+        sourceRowsTotal:allRows.length,
+        sourceBoundaryHash:boundaryHash,
+        sourceCycleReset:false,
+        reconcileUsed:true,
+        destinationRowsScanned:Number(result.destinationRowsScanned)||0,
+        cacheVersionsUsed:0
+      };
+    }
+    let cached=null;
+    try{cached=await readJobCache(job.cfg.gatewayKey||job.cfg.id)}catch(error){log(`อ่านแคช ${job.file.name} ไม่สำเร็จ: ${error.message} · ใช้ Source Sync สำรอง`,"error")}
+    const compatibleVersions=Array.isArray(cached&&cached.versions)?cached.versions.filter(version=>version&&version.width===job.headers.length&&version.hashBuffer instanceof ArrayBuffer):[];
+    if(compatibleVersions.length){
+      const cacheFingerprints=await buildCacheFingerprints(allRows,job.headers.length);
+      const latest=compatibleVersions[0];
+      const previousFingerprints=new Uint32Array(latest.hashBuffer);
+      const previousRows=Math.max(0,Number(latest.rowCount)||0);
+      const sameSourceCycle=previousRows<=allRows.length&&fingerprintPrefixMatches(cacheFingerprints,previousFingerprints,previousRows);
+      const boundaryHash=allRows.length?await hashUploadRow(allRows[allRows.length-1],job.headers.length):"";
+      if(!sameSourceCycle){
+        return {
+          rows:allRows,
+          skippedRows:0,
+          sourceRowsTotal:allRows.length,
+          sourceBoundaryHash:boundaryHash,
+          sourceCycleReset:true,
+          cacheFingerprints,
+          cacheVersionsUsed:0
+        };
+      }
+      return {
+        rows:allRows.slice(previousRows),
+        skippedRows:previousRows,
+        sourceRowsTotal:allRows.length,
+        sourceBoundaryHash:boundaryHash,
+        sourceCycleReset:false,
+        cacheFingerprints,
+        cacheVersionsUsed:1
+      };
+    }
+    const plan=await api({
+      action:"prepareAppendSync",
+      jobId:job.cfg.id,
+      expectedDestinationSheet:destinationSheetFor(job.cfg),
+      columnCount:job.headers.length,
+      sourceRowCount:allRows.length
+    });
+    const processed=Number(plan.sourceRowsProcessed)||0;
+    let sourceCycleReset=processed>allRows.length;
+    let rowsToSkip=0;
+    let overlapChecked=false;
+    if(plan.syncFound&&!sourceCycleReset){
+      if(processed===0){
+        rowsToSkip=0;
+      }else{
+        const candidateHash=await hashUploadRow(allRows[processed-1],job.headers.length);
+        if(candidateHash===plan.boundaryHash)rowsToSkip=processed;
+        else sourceCycleReset=true;
+      }
+    }else if(!plan.syncFound){
+      const tailHashes=Array.isArray(plan.destinationTailHashes)?plan.destinationTailHashes:[];
+      if(tailHashes.length){
+        const sourceHashes=await Promise.all(allRows.slice(0,tailHashes.length).map(row=>hashUploadRow(row,job.headers.length)));
+        rowsToSkip=longestPrefixMatchingTail(sourceHashes,tailHashes);
+        overlapChecked=true;
+      }
+      if(plan.bootstrapTailLimited&&!rowsToSkip){
+        throw new Error("ข้อมูลเดิมมีมากเกินช่วงตรวจครั้งแรก และยังยืนยันส่วนทับซ้อนไม่ได้ ระบบหยุดเพื่อไม่ให้เกิดข้อมูลซ้ำ");
+      }
+    }
+    const boundaryHash=allRows.length?await hashUploadRow(allRows[allRows.length-1],job.headers.length):"";
+    const cacheFingerprints=await buildCacheFingerprints(allRows,job.headers.length);
+    return {
+      rows:allRows.slice(rowsToSkip),
+      skippedRows:rowsToSkip,
+      sourceRowsTotal:allRows.length,
+      sourceBoundaryHash:boundaryHash,
+      syncFound:Boolean(plan.syncFound),
+      sourceCycleReset,
+      overlapChecked,
+      cacheFingerprints,
+      cacheVersionsUsed:0
+    };
+  }
+
+  async function sendJob(job,skipConfirm=false){
+    if(!(job.status==="ready"||job.status==="sendError")||state.busy)return false;
+    try{validateSettings()}catch(error){log(error.message,"error");return false}
+    state.busy=true;job.status="sending";job.progress=2;render();
+    try{
+      const allRows=dataRowsForSend(job);
+      if(!allRows.length)throw new Error("ไม่มีแถวข้อมูลสำหรับส่ง");
+      const prepared=await prepareRowsForAppend(job,allRows);
+      const rows=prepared.rows;
+      job.syncStats={newRows:rows.length,skippedRows:prepared.skippedRows};
+      render();
+      if(!skipConfirm){
+        const destinationSheet=destinationSheetFor(job.cfg);
+        const message=job.mode==="append"
+          ? `ยืนยันส่ง ${job.file.name}\nพบ ${allRows.length.toLocaleString()} แถว · ข้ามข้อมูลเดิม ${prepared.skippedRows.toLocaleString()} แถว · เพิ่มใหม่ ${rows.length.toLocaleString()} แถว → ${destinationSheet}${prepared.sourceCycleReset?`\n\nตรวจพบ ${job.file.name} รอบใหม่ ระบบจะเริ่มจุดจำต้นทางใหม่หลังส่งสำเร็จ`:""}`
+          : null;
+        if(message?!confirm(message):!confirmDestructive(job)){job.status="ready";job.progress=100;return false}
+      }
+      if(!rows.length){
+        if(job.cfg.id!=="rate1317")await api({action:"commitAppendSync",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash});
+        await persistCacheAfterSuccess(job,allRows,prepared);
+        job.status="sent";job.progress=100;job.message="";
+        log(`${job.file.name}: ไม่พบข้อมูลใหม่ · ข้ามข้อมูลเดิม ${prepared.skippedRows.toLocaleString()} แถว · ไม่ได้เขียนซ้ำ`,"success");
+        return true;
+      }
+      if(job.cfg.id==="all003"){
+        const result=await api({action:"replaceSnapshot",jobId:job.cfg.id,rows});
+        if(result.writtenRows!==rows.length)throw new Error("จำนวนแถวที่ยืนยันกลับมาไม่ตรง");
+        job.status="sent";job.progress=100;job.message="";
+        log("แทนข้อมูลทั้งแท็บ "+destinationSheetFor(job.cfg)+" สำเร็จ "+(rows.length-1).toLocaleString()+" รายการ พร้อมหัวตาราง","success");return true;
+      }
+      const chunks=buildUploadChunks(rows),totalChunks=chunks.length;
+      if(totalChunks>20000)throw new Error(`ข้อมูลถูกแบ่งเป็น ${totalChunks.toLocaleString()} ชุด ซึ่งมากเกินขีดจำกัด กรุณาแบ่งไฟล์ต้นทางก่อนส่ง`);
+      const batchId=`${job.cfg.id}_${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
+      let lastResult=null;
+      for(let i=0,offset=0;i<totalChunks;i++){
+        const chunk=chunks[i];
+        lastResult=await api({action:"uploadChunk",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),mode:job.mode,batchId,chunkIndex:i,totalChunks,rowOffset:offset,columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash,sourceCycleReset:prepared.sourceCycleReset,destinationRowsScanned:prepared.destinationRowsScanned,rows:chunk});
+        offset+=chunk.length;job.progress=Math.round(offset/rows.length*100);render();
+      }
+      const checkpoint=lastResult&&lastResult.checkpointRow
+        ? ` • จำแถวถัดไป ${Number(lastResult.checkpointRow).toLocaleString()}${lastResult.checkpointUsed?" (ใช้จุดจำเดิม)":" (สร้างจุดจำใหม่)"}`
+        : "";
+      const cycleNote=prepared.sourceCycleReset?" · เริ่มรอบข้อมูลต้นทางใหม่":"";
+      await persistCacheAfterSuccess(job,allRows,prepared);
+      const cacheNote=prepared.reconcileUsed
+        ? ` · ตรวจเทียบข้อมูลจริงในชีต ${prepared.destinationRowsScanned.toLocaleString()} แถว`
+        : prepared.cacheVersionsUsed?` · เทียบแคช ${prepared.cacheVersionsUsed} รุ่น`:" · สร้างแคชรุ่นแรก";
+      job.status="sent";job.progress=100;job.message="";log(`ส่ง ${job.file.name} สำเร็จ · เพิ่มใหม่ ${rows.length.toLocaleString()} แถว · ข้ามข้อมูลเดิม ${prepared.skippedRows.toLocaleString()} แถว${cacheNote}${cycleNote}${checkpoint}`,"success");return true;
+    }catch(error){job.status="sendError";job.progress=0;job.message=error.message;log(`ส่ง ${job.file.name} ไม่สำเร็จ: ${error.message}`,"error");return false}
+    finally{state.busy=false;render()}
+  }
+
+  async function sendAll(){
+    const ready=state.jobs.filter(j=>j.status==="ready"||j.status==="sendError");if(!ready.length)return;
+    try{validateSettings()}catch(error){log(error.message,"error");return}
+    const destructive=ready.filter(j=>j.mode==="replaceAll"||j.mode==="replaceData").map(j=>j.file.name);
+    const msg=`ยืนยันส่ง ${ready.length} ไฟล์ตามลำดับ?\n${ready.reduce((n,j)=>n+dataRowsForSend(j).length,0).toLocaleString()} แถวทั้งหมด`+(destructive.length?`\n\nมีงานแทนข้อมูลเดิม: ${destructive.join(", ")}`:"");
+    if(!confirm(msg))return;
+    for(const job of ready){await sendJob(job,true);if(job.status==="error"&&!confirm(`งาน ${job.file.name} ผิดพลาด\nต้องการทำรายการถัดไปหรือไม่?`))break}
+  }
+
+  function downloadJob(job){
+    if(!job.rows||!window.XLSX)return;
+    const ws=XLSX.utils.aoa_to_sheet(job.rows),wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,sourceSheetFor(job.cfg).slice(0,31));
+    const base=job.file.name.replace(/\.(xls|xlsx)$/i,"");
+    XLSX.writeFile(wb,`${base}_cleaned.xlsx`,{compression:true});
+    log(`ดาวน์โหลด ${base}_cleaned.xlsx`,"success");
+  }
+
+  function showPreview(job){
+    const rows=job.rows.slice(0,51),headers=rows[0]||[];
+    const html=`<table class="preview-table"><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>`+
+      rows.slice(1).map(r=>`<tr>${headers.map((h,c)=>`<td title="${escapeHtml(r[c])}">${escapeHtml(potentiallySensitive(h)?mask(r[c]):r[c])}</td>`).join("")}</tr>`).join("")+"</tbody></table>";
+    el("previewTitle").textContent=`พรีวิว: ${job.file.name} (${job.rows.length.toLocaleString()} แถว)`;
+    el("previewWrap").innerHTML=html;openModal("previewModal");
+  }
+
+  function parseLink(value){
+    const u=new URL(value);
+    const path=u.pathname.match(/^\/spreadsheets\/d\/([\w-]+)(?:\/edit)?\/?$/);
+    const gid=new URLSearchParams(u.hash.slice(1)).get("gid")??u.searchParams.get("gid");
+    if(u.origin!=="https://docs.google.com"||!path||(gid!==null&&!/^\d+$/.test(gid)))throw new Error("กรุณาใช้ลิงก์ Google Sheets และ gid ของแท็บที่ต้องการ");
+    return {spreadsheetId:path[1],targetGid:gid===null?null:Number(gid)};
+  }
+
+  if(DEFAULT_JOBS.length)el("profileLabel").hidden=true;
+  el("privateConfig").onchange=async event=>{
+    try{
+      const file=event.target.files[0];if(!file)return;
+      const source=await file.text();
+      const section=source.split("const DEFAULT_JOBS = [")[1]?.split("\n  ];")[0];
+      if(!section)throw new Error("กรุณาเลือกไฟล์ HTML ของ DataCleanerPro Fast 1.9.4");
+      const links={};
+      for(const line of section.split("\n")){
+        const id=line.match(/"?id"?\s*:\s*"([\w-]+)"/)?.[1];
+        const url=line.match(/"?url"?\s*:\s*"(https:\/\/docs\.google\.com\/spreadsheets\/d\/[^"]+)"/)?.[1];
+        if(id&&url){parseLink(url);links[id]=url;}
+      }
+      if(!JOB_TEMPLATES.every(j=>links[j.id]))throw new Error("ไฟล์นี้มีรายการงานไม่ครบตามรุ่น 1.9.4");
+      const saved=localStorage.getItem(storageKey);
+      if(saved){
+        const custom=JSON.parse(saved);
+        const defaults=JOB_TEMPLATES.filter(j=>!custom.some(c=>c.id===j.id||normalizeFilename(c.name)===normalizeFilename(j.name))).map(j=>({...j,url:links[j.id]}));
+        localStorage.setItem(storageKey,JSON.stringify([...custom,...defaults]));
+      }
+      localStorage.setItem("dcp_fast_destinations",JSON.stringify(links));
+      location.reload();
+    }catch(error){alert(error.message)}
+  };
+  let installPrompt;
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();installPrompt=event;el("installPwa").hidden=false;
+  });
+  el("installPwa").onclick=async()=>{
+    if(installPrompt){await installPrompt.prompt();installPrompt=null;el("installPwa").hidden=true}
+  };
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{
+      el("offlineStatus").textContent="พร้อมคลีน Excel แบบออฟไลน์";
+    }).catch(()=>{el("offlineStatus").textContent="ยังไม่พร้อมใช้ออฟไลน์ · เปิดหน้านี้อีกครั้งขณะออนไลน์";});
+  }
+
+  function gatewayCode(){
+    let template=el("gasCode").textContent.trim();
+    for(const job of JOB_TEMPLATES){
+      if(privateUrls[job.id])template=template.replaceAll(parseLink(job.url).spreadsheetId,parseLink(privateUrls[job.id]).spreadsheetId);
+    }
+    const marker="function doGet()";
+    const config=JOBS.map(j=>{
+      const original=DEFAULT_JOBS.find(d=>d.id===j.id);
+      if(original&&!j.gatewayKey)return [j.id,j.id,null];
+      const link=parseLink(j.url);
+      const override={...link,sheetName:destinationSheetFor(j),mode:j.mode,allowedModes:j.modeEditable?["append","replaceAll"]:[j.mode]};
+      if(j.id==="rate1317")override.sheetId=link.targetGid;
+      return [j.gatewayKey||j.id,original?.id||null,override];
+    });
+    return template.replace("const DCP_DESTINATIONS =","const DEFAULT_DESTINATIONS =").replace(marker,()=>
+      "const DCP_DESTINATIONS = Object.freeze(Object.fromEntries("+JSON.stringify(config)+".map(([key,base,settings])=>[key,Object.assign({},DEFAULT_DESTINATIONS[base],settings)])));\n\n"+marker);
+  }
+  function refreshPicker(selected){
+    const picker=el("pickJob");
+    picker.replaceChildren(new Option("＋ เพิ่มงานใหม่",""),...JOBS.map(j=>new Option(j.name,j.id)));
+    picker.value=selected;
+    fillMapping();
+  }
+  function fillMapping(){
+    const j=JOBS.find(j=>j.id===el("pickJob").value);
+    el("mfName").value=j?.name||""; el("mfUrl").value=j?.url||"";
+    el("mfSource").value=j?sourceSheetFor(j):"Table"; el("mfDest").value=j?destinationSheetFor(j):"Table";
+    el("mfPurpose").value=j?.purpose||"";
+    el("mfMode").replaceChildren(...Object.entries(MODE_LABELS).map(([v,label])=>new Option(label,v)));
+    el("mfMode").value=j?.mode||"append";
+    el("mfMode").disabled=!!(j?.reconcileColumns||j?.id==="all003"||j?.sourceFirstBlankB);
+    el("deleteMapping").disabled=!j;
+    el("mapResult").textContent="";
+  }
+  function persistMappings(next,selected,affected){
+    localStorage.setItem(storageKey,JSON.stringify(next));
+    JOBS.splice(0,JOBS.length,...next);
+    for(const item of state.jobs){
+      const cfg=configForFilename(item.file.name);
+      if(item.cfg?.id!==affected&&cfg?.id!==affected)continue;
+      Object.assign(item,{cfg,status:cfg?"waiting":"unmatched",mode:cfg?.mode||"append",rows:null,headers:null,stats:null,syncStats:null,progress:0,message:cfg?"รอคลีน":"ไม่พบงานนำเข้า"});
+    }
+    refreshPicker(selected);renderMap();render();
+    el("gasPreview").textContent=gatewayCode();
+    el("mapResult").textContent="บันทึกแล้ว · คัดลอก Code.gs และ Deploy เวอร์ชันใหม่ก่อนส่งข้อมูล";
+  }
+  el("pickJob").onchange=fillMapping;
+  el("mappingForm").onsubmit=e=>{
+    e.preventDefault();
+    if(state.busy)return;
+    try{
+      const editing=JOBS.find(j=>j.id===el("pickJob").value);
+      const name=el("mfName").value.trim(),source=el("mfSource").value.trim(),dest=el("mfDest").value.trim(),url=el("mfUrl").value.trim();
+      const link=parseLink(url),mode=el("mfMode").value;
+      if(!/\.xlsx?$/i.test(name)||!normalizeFilename(name)||!source||!dest)throw new Error("ระบุชื่อไฟล์ .xls หรือ .xlsx และชื่อแท็บให้ครบ");
+      if(JOBS.some(j=>j!==editing&&normalizeFilename(j.name)===normalizeFilename(name)))throw new Error("ชื่อไฟล์นี้มีงานนำเข้าแล้ว");
+      if(link.targetGid===null&&(!editing||editing.url!==url||dest!==destinationSheetFor(editing)))throw new Error("กรุณาคัดลอกลิงก์จากแท็บปลายทางที่มี gid");
+      if(editing?.id==="po"&&dest!=="PO")throw new Error("งาน PO ต้องส่งไปแท็บ PO");
+      const key="map_"+crypto.randomUUID().replaceAll("-","");
+      const j={...editing,id:editing?.id||key,gatewayKey:key,name,sourceSheet:source,destinationSheet:dest,sheet:source,url,mode,purpose:el("mfPurpose").value.trim(),modeEditable:editing?.mode===mode&&editing.modeEditable};
+      persistMappings(editing?JOBS.map(old=>old===editing?j:old):[...JOBS,j],j.id,j.id);
+    }catch(e){el("mapResult").textContent=e.message}
+  };
+  el("deleteMapping").onclick=()=>{
+    const j=JOBS.find(j=>j.id===el("pickJob").value);
+    if(!state.busy&&j&&confirm("ลบงานนำเข้า "+j.name+" ออกจากรายการ? ข้อมูลใน Google Sheets จะยังอยู่"))persistMappings(JOBS.filter(old=>old!==j),"",j.id);
+  };
+
+  function renderMap(){
+    el("mapWrap").innerHTML=`<table class="preview-table"><thead><tr><th>ชื่อไฟล์</th><th>แท็บต้นทาง</th><th>ชีตปลายทาง</th><th>วิธีส่ง</th><th>คอลัมน์ข้อมูล</th><th>วัตถุประสงค์</th></tr></thead><tbody>`+
+      JOBS.map(j=>`<tr><td>${escapeHtml(j.name)}</td><td>${escapeHtml(sourceSheetFor(j))}</td><td>${escapeHtml(destinationSheetFor(j))}</td><td>${escapeHtml(MODE_LABELS[j.mode])}${j.modeEditable?" ⚠️":""}</td><td>${j.maxCols?`A:${colName(j.maxCols)}`:"ตามไฟล์"}</td><td>${escapeHtml(j.purpose)}</td></tr>`).join("")+"</tbody></table>";
+  }
+
+  el("clearQueue").onclick=()=>{if(confirm("ล้างไฟล์ทั้งหมดออกจากคิว?")){state.jobs=[];render()}};
+  el("cleanAll").onclick=cleanAll;el("sendAll").onclick=sendAll;
+  el("openSetup").onclick=()=>openModal("setupModal");
+  el("showMap").onclick=()=>{refreshPicker("");renderMap();openModal("mapModal")};
+  el("gasPreview").textContent=gatewayCode();
+  el("webAppUrl").value=localStorage.getItem("dcp_webapp_url")||"";
+  el("uploadToken").value=sessionStorage.getItem("dcp_upload_token")||localStorage.getItem("dcp_upload_token")||"";
+  function createUploadToken(){
+    const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);
+    return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  async function copyText(value,successMessage){
+    if(!value)throw new Error("กรุณากด “สร้าง Token ใหม่” ก่อน");
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+    else{
+      const box=document.createElement("textarea");
+      box.value=value;box.style.position="fixed";box.style.opacity="0";
+      document.body.appendChild(box);box.focus();box.select();
+      if(!document.execCommand("copy"))throw new Error("เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ");
+      box.remove();
+    }
+    log(successMessage,"success");
+  }
+  el("generateToken").onclick=()=>{
+    el("uploadToken").value=createUploadToken();
+    el("uploadToken").type="text";
+    sessionStorage.setItem("dcp_upload_token",el("uploadToken").value);
+    log("สร้าง UPLOAD_TOKEN ใหม่แล้ว กรุณานำไปตั้งใน Apps Script","success");
+  };
+  el("copyToken").onclick=async()=>{
+    try{await copyText(el("uploadToken").value.trim(),"คัดลอก UPLOAD_TOKEN แล้ว");el("copyToken").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyToken").textContent="คัดลอก Token",1600)}
+    catch(error){alert(error.message||"ไม่สามารถคัดลอก Token ได้")}
+  };
+  el("copyTokenSetup").onclick=async()=>{
+    const token=el("uploadToken").value.trim();
+    const code=`function setupUploadToken() {\n  PropertiesService.getScriptProperties().setProperty("UPLOAD_TOKEN", ${JSON.stringify(token)});\n  console.log("บันทึก UPLOAD_TOKEN ใน Script Properties แล้ว");\n}`;
+    try{await copyText(token?code:"","คัดลอกฟังก์ชัน setupUploadToken แล้ว");el("copyTokenSetup").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyTokenSetup").textContent="คัดลอกฟังก์ชันตั้ง Token",1600)}
+    catch(error){alert(error.message||"ไม่สามารถคัดลอกฟังก์ชันได้")}
+  };
+  el("copyGas").onclick=async()=>{
+    try{await navigator.clipboard.writeText(gatewayCode());log("คัดลอก Code.gs แล้ว","success");el("copyGas").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyGas").textContent="คัดลอก Code.gs",1600)}
+    catch(_){alert("เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ กรุณาเลือกข้อความในกรอบแล้วคัดลอก")}
+  };
+  el("clearRowCaches").onclick=async()=>{
+    if(!confirm("ล้างแคชเปรียบเทียบย้อนหลังของทุกไฟล์ในเครื่องนี้?\n\nการส่งครั้งถัดไปจะกลับไปใช้ Source Sync เพื่อตั้งแคชรุ่นแรกใหม่"))return;
+    try{await clearAllJobCaches();log("ล้างแคชข้อมูลย้อนหลังทุกไฟล์แล้ว","success");alert("ล้างแคชเรียบร้อย")}
+    catch(error){log(`ล้างแคชไม่สำเร็จ: ${error.message}`,"error");alert(error.message)}
+  };
+  el("saveSettings").onclick=async()=>{
+    const url=el("webAppUrl").value.trim(),token=el("uploadToken").value.trim();
+    if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){alert("Web App URL ต้องขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้าย /exec");return}
+    if(token.length<16){alert("UPLOAD_TOKEN ควรยาวอย่างน้อย 16 ตัวอักษร");return}
+    localStorage.setItem("dcp_webapp_url",url);localStorage.setItem("dcp_upload_token",token);sessionStorage.setItem("dcp_upload_token",token);
+    el("saveSettings").disabled=true;el("saveSettings").textContent="กำลังทดสอบ...";
+    try{
+      const result=await api({action:"ping"});
+      if(result.version!=="1.9.4")throw new Error(`Gateway เป็นรุ่น ${result.version||"ไม่ทราบรุ่น"} แต่ HTML ต้องใช้รุ่น 1.9.4 กรุณา Deploy Code.gs รุ่นใหม่เป็น New version`);
+      log(`เชื่อมต่อ Gateway ${result.version} สำเร็จ (${result.destinations} ปลายทาง)`,"success");alert(`เชื่อมต่อ Gateway ${result.version} สำเร็จ พร้อมส่งข้อมูล`)
+    }
+    catch(error){log(`ทดสอบการเชื่อมต่อไม่สำเร็จ: ${error.message}`,"error");alert(error.message)}
+    finally{el("saveSettings").disabled=false;el("saveSettings").textContent="บันทึกและทดสอบ"}
+  };
+  render();
+  </script>
+</body>
+</html>
