@@ -262,6 +262,7 @@
 <label>ลิงก์ Google Sheets ของแท็บปลายทาง<input id="mfUrl" required type="url"></label>
 <label>ชื่อแท็บปลายทาง<input id="mfDest" required></label>
 <label>วิธีนำเข้า<select id="mfMode"></select></label>
+<label>ส่งถึงคอลัมน์ (เริ่มจาก A)<input id="mfCols" placeholder="เช่น J หรือ 10"><small id="mfColsHint"></small></label>
 <label>คำอธิบายงาน<input id="mfPurpose"></label></div>
 <button class="btn btn-primary" type="submit">บันทึกงาน</button>
 <button class="btn btn-danger" type="button" id="deleteMapping">ลบงาน</button>
@@ -304,7 +305,7 @@ const DCP_DESTINATIONS = Object.freeze({
   "hnandan": { spreadsheetId:"DCP_TARGET_15_", sheetName:"AN", mode:"append" },
   "HNandNation": { spreadsheetId:"DCP_TARGET_18_", sheetName:"Table", mode:"append" },
   "HNCIDDX": { spreadsheetId:"DCP_TARGET_9_", sheetName:"HNDX", mode:"append", maxCols:10 },
-  "list2": { spreadsheetId:"DCP_TARGET_19_", sheetName:"List", mode:"replaceAll", maxCols:29 },
+  "list2": { replaceWidth:29, spreadsheetId:"DCP_TARGET_19_", sheetName:"List", mode:"replaceAll", maxCols:29 },
   "mrc": { spreadsheetId:"DCP_TARGET_20_", sheetName:"Table", mode:"append", allowedModes:["append","replaceAll"] },
   "rate1317": { spreadsheetId:"DCP_TARGET_21_", sheetName:"Table", sheetId:1805618502, headers:["รหัส","ชื่อรายการ","เดือน","ปริมาณรับ","ปริมาณจ่าย","หน่วย","ราคาต่อหน่วย(รับล่าสุด)","ราคาขาย(ปัจจุบัน)"], mode:"append", maxCols:8, reconcileColumns:[0,1,2,3,4,5,6,7] },
   "nar": {
@@ -1037,7 +1038,7 @@ function json_(value) {
   const needsDefaults=savedJobs && !Object.keys(privateUrls).length && !localStorage.getItem("dcp_fast_catalog_v2");
   const JOBS=savedJobs ? [...savedJobs,...(needsDefaults?missingDefaults(savedJobs,DEFAULT_JOBS):[])] : [...DEFAULT_JOBS];
   const savedOne=JOBS.find(job=>job.id==="one");
-  if(savedOne){savedOne.maxCols=10;savedOne.formula="K เป็นต้นไป"}
+  if(savedOne && !savedOne.widthConfigured){savedOne.maxCols=10;savedOne.formula="K เป็นต้นไป"}
   const state = {jobs:[],busy:false};
   const el = id => document.getElementById(id);
   const MODE_LABELS = {append:"ต่อท้ายข้อมูลเดิม",replaceData:"แทนข้อมูลตั้งแต่แถว 2",replaceAll:"แทนข้อมูลทั้งชีต",firstBlankB:"เริ่มที่แถวแรกซึ่ง B ว่าง"};
@@ -1340,8 +1341,9 @@ function json_(value) {
   }
   function confirmDestructive(job){
     const destinationSheet=destinationSheetFor(job.cfg);
+    if(job.mode==="replaceAll"&&job.cfg.maxCols)return confirm(`ยืนยันแทนข้อมูล A–${colName(job.cfg.maxCols)} ในแท็บ "${destinationSheet}" สำหรับ ${job.file.name}?`);
     if(job.mode==="replaceAll")return confirm(`ยืนยันแทนข้อมูลทั้งชีต "${destinationSheet}" สำหรับ ${job.file.name}?\n\nข้อมูลเดิมในชีตนี้จะถูกล้างก่อนวางข้อมูลใหม่`);
-    if(job.mode==="replaceData")return confirm(`ยืนยันแทนข้อมูลตั้งแต่แถว 2 เฉพาะคอลัมน์ A:${colName(job.cfg.maxCols)} สำหรับ ${job.file.name}?\n\nคอลัมน์สูตรจะไม่ถูกล้าง`);
+    if(job.mode==="replaceData")return confirm(`ยืนยันแทนข้อมูลตั้งแต่แถว 2 เฉพาะคอลัมน์ A:${colName(job.cfg.maxCols||job.headers.length)} สำหรับ ${job.file.name}?\n\nคอลัมน์สูตรจะไม่ถูกล้าง`);
     return confirm(`ยืนยันส่ง ${job.file.name}\n${Math.max(0,dataRowsForSend(job).length).toLocaleString()} แถว → ${destinationSheet}\nวิธี: ${MODE_LABELS[job.mode]}`);
   }
   function getSettings(){
@@ -1749,9 +1751,9 @@ function json_(value) {
         job.status="sent";job.progress=100;job.message="";
         log("แทนข้อมูลทั้งแท็บ "+destinationSheetFor(job.cfg)+" สำเร็จ "+(rows.length-1).toLocaleString()+" รายการ พร้อมหัวตาราง","success");return true;
       }
-      if(job.cfg.id==="one" && job.mode==="replaceAll"){
+      if(job.mode==="replaceAll" && job.cfg.maxCols && (job.cfg.id==="one"||job.cfg.widthConfigured||job.cfg.id==="list2")){
         const gateway=await api({action:"ping",jobId:job.cfg.id});
-        if(gateway.replaceWidth!==10)throw new Error("กรุณาอัปเดต Code.gs จาก UpToSheet และ Deploy เป็น New version ก่อนใช้โหมดทับ A–J เพื่อรักษาสูตรตั้งแต่ K");
+        if(gateway.replaceWidth!==job.cfg.maxCols)throw new Error("กรุณาอัปเดต Code.gs จาก UpToSheet และ Deploy เป็น New version ก่อนใช้โหมดทับถึงคอลัมน์ "+colName(job.cfg.maxCols));
       }
       const chunks=buildUploadChunks(rows),totalChunks=chunks.length;
       if(totalChunks>20000)throw new Error(`ข้อมูลถูกแบ่งเป็น ${totalChunks.toLocaleString()} ชุด ซึ่งมากเกินขีดจำกัด กรุณาแบ่งไฟล์ต้นทางก่อนส่ง`);
@@ -1825,7 +1827,7 @@ function json_(value) {
       if(!JOB_TEMPLATES.every(j=>links[j.id]))throw new Error("ไฟล์นี้มีรายการงานไม่ครบตามรุ่น 1.9.4");
       Object.assign(privateUrls,links);
       for(const j of DEFAULT_JOBS)j.url=links[j.id];
-      for(const j of JOBS)if(!j.gatewayKey && links[j.id])j.url=links[j.id];
+      for(const j of JOBS)if(!j.url && links[j.id])j.url=links[j.id];
       localStorage.setItem("dcp_fast_destinations",JSON.stringify(links));
       localStorage.setItem(storageKey,JSON.stringify(JOBS));
       el("profileLabel").hidden=true;
@@ -1859,7 +1861,7 @@ function json_(value) {
       if(original&&!j.gatewayKey)return [j.id,j.id,null];
       const link=parseLink(j.url);
       const override={...link,sheetName:destinationSheetFor(j),mode:j.mode,allowedModes:j.modeEditable?["append","replaceAll"]:[j.mode]};
-      if(j.id==="one"){override.maxCols=10;override.replaceWidth=10}
+      if(j.widthConfigured||j.id==="one"){override.maxCols=j.maxCols||null;override.replaceWidth=j.maxCols||null}
       if(j.id==="rate1317")override.sheetId=link.targetGid;
       return [j.gatewayKey||j.id,original?.id||null,override];
     });
@@ -1872,11 +1874,23 @@ function json_(value) {
     picker.value=selected;
     fillMapping();
   }
+  function parseColumnLimit(input){
+    const value=input.trim().toUpperCase();
+    if(!value)return null;
+    const limit=/^\d+$/.test(value)?Number(value):/^[A-Z]{1,2}$/.test(value)?[...value].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0):0;
+    if(!Number.isInteger(limit)||limit<1||limit>250)throw new Error("ระบุคอลัมน์ A–IP หรือเลข 1–250 หรือเว้นว่างเพื่อใช้ตามไฟล์");
+    return limit;
+  }
   function fillMapping(){
     const j=JOBS.find(j=>j.id===el("pickJob").value);
     el("mfName").value=j?.name||""; el("mfUrl").value=j?.url||"";
     el("mfSource").value=j?sourceSheetFor(j):"Table"; el("mfDest").value=j?destinationSheetFor(j):"Table";
     el("mfPurpose").value=j?.purpose||"";
+    const fixed=j?.id==="all003"?12:j?.reconcileColumns?.length;
+    el("mfCols").disabled=!!fixed;
+    el("mfCols").value=fixed||j?.maxCols?colName(fixed||j.maxCols):"";
+    el("mfColsHint").textContent=fixed?"งานนี้ใช้โครงสร้างคงที่ "+fixed+" คอลัมน์":"เว้นว่างเพื่อใช้ตามไฟล์ · J = A–J (10 คอลัมน์)";
+    el("mfUrl").required=!j||!!j.url;
     el("mfMode").replaceChildren(...Object.entries(MODE_LABELS).map(([v,label])=>new Option(label,v)));
     el("mfMode").value=j?.mode||"append";
     el("mfMode").disabled=!!(j?.reconcileColumns||j?.id==="all003"||j?.sourceFirstBlankB);
@@ -1903,13 +1917,21 @@ function json_(value) {
     try{
       const editing=JOBS.find(j=>j.id===el("pickJob").value);
       const name=el("mfName").value.trim(),source=el("mfSource").value.trim(),dest=el("mfDest").value.trim(),url=el("mfUrl").value.trim();
-      const link=parseLink(url),mode=el("mfMode").value;
+      const link=url?parseLink(url):null,mode=el("mfMode").value;
+      const fixed=editing?.id==="all003"||!!editing?.reconcileColumns;
+      const limit=fixed?editing.maxCols:parseColumnLimit(el("mfCols").value);
+      if(!url&&(!editing||editing.url||dest!==destinationSheetFor(editing)))throw new Error("กรุณาระบุลิงก์ชีตปลายทาง");
+      if(mode==="firstBlankB"&&limit===1)throw new Error("โหมดตรวจคอลัมน์ B ต้องใช้ข้อมูลอย่างน้อยถึง B");
       if(!/\.xlsx?$/i.test(name)||!normalizeFilename(name)||!source||!dest)throw new Error("ระบุชื่อไฟล์ .xls หรือ .xlsx และชื่อแท็บให้ครบ");
       if(JOBS.some(j=>j!==editing&&normalizeFilename(j.name)===normalizeFilename(name)))throw new Error("ชื่อไฟล์นี้มีงานนำเข้าแล้ว");
-      if(link.targetGid===null&&(!editing||editing.url!==url||dest!==destinationSheetFor(editing)))throw new Error("กรุณาคัดลอกลิงก์จากแท็บปลายทางที่มี gid");
+      if(link&&link.targetGid===null&&(!editing||editing.url!==url||dest!==destinationSheetFor(editing)))throw new Error("กรุณาคัดลอกลิงก์จากแท็บปลายทางที่มี gid");
       if(editing?.id==="po"&&dest!=="PO")throw new Error("งาน PO ต้องส่งไปแท็บ PO");
       const key="map_"+crypto.randomUUID().replaceAll("-","");
       const j={...editing,id:editing?.id||key,gatewayKey:key,name,sourceSheet:source,destinationSheet:dest,sheet:source,url,mode,purpose:el("mfPurpose").value.trim(),modeEditable:editing?.mode===mode&&editing.modeEditable};
+      if(!fixed){
+        j.maxCols=limit;j.widthConfigured=true;
+        j.formula=limit?colName(limit+1)+" เป็นต้นไป":"";
+      }
       persistMappings(editing?JOBS.map(old=>old===editing?j:old):[...JOBS,j],j.id,j.id);
     }catch(e){el("mapResult").textContent=e.message}
   };
@@ -1920,7 +1942,7 @@ function json_(value) {
 
   function renderMap(){
     el("mapWrap").innerHTML=`<table class="preview-table"><thead><tr><th>ชื่อไฟล์</th><th>แท็บต้นทาง</th><th>ชีตปลายทาง</th><th>วิธีส่ง</th><th>คอลัมน์ข้อมูล</th><th>วัตถุประสงค์</th></tr></thead><tbody>`+
-      JOBS.map(j=>`<tr><td>${escapeHtml(j.name)}</td><td>${escapeHtml(sourceSheetFor(j))}</td><td>${escapeHtml(destinationSheetFor(j))}</td><td>${escapeHtml(MODE_LABELS[j.mode])}${j.modeEditable?" ⚠️":""}</td><td>${j.maxCols?`A:${colName(j.maxCols)}`:"ตามไฟล์"}</td><td>${escapeHtml(j.purpose)}</td></tr>`).join("")+"</tbody></table>";
+      JOBS.map(j=>`<tr><td>${escapeHtml(j.name)}</td><td>${escapeHtml(sourceSheetFor(j))}</td><td>${escapeHtml(destinationSheetFor(j))}</td><td>${escapeHtml(MODE_LABELS[j.mode])}${j.modeEditable?" ⚠️":""}</td><td>${j.id==="all003"?"A:L":j.maxCols?`A:${colName(j.maxCols)}`:"ตามไฟล์"}</td><td>${escapeHtml(j.purpose)}</td></tr>`).join("")+"</tbody></table>";
   }
 
   el("clearQueue").onclick=()=>{if(confirm("ล้างไฟล์ทั้งหมดออกจากคิว?")){state.jobs=[];render()}};
