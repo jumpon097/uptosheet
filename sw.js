@@ -1,5 +1,5 @@
 const prefix="stock1306-fast-shell-";
-const version=prefix+"1.9.4-2";
+const version=prefix+"1.9.4-3";
 const shell=["./index.html","./manifest.webmanifest","./vendor/xlsx.full.min.js","./icons/icon-192.png","./icons/icon-512.png"];
 const paths=new Set(shell.map(path=>new URL(path,self.location).href));
 self.addEventListener("install",event=>{
