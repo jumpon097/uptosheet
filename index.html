@@ -141,7 +141,7 @@
   <main class="wrap">
     <section class="panel" style="padding:14px;margin-bottom:14px">
       <a class="btn btn-light" href="https://chatgpt.com/api/library/files/libfile_af5522a97b84819188c3b10c6c51aaef/download" target="_blank" rel="noopener noreferrer">ดาวน์โหลด HTML รุ่น 1.9.4 จากบัญชี ChatGPT</a>
-      <label id="profileLabel"><strong>นำเข้างานเดิมจาก HTML รุ่น 1.9.4</strong> <input type="file" id="privateConfig" accept=".html,text/html"></label>
+      <label id="profileLabel"><strong>นำเข้าลิงก์ชีตจาก HTML 1.9.4 สำหรับเปิดชีตหรือสร้าง Code.gs</strong> <input type="file" id="privateConfig" accept=".html,text/html"></label>
       <button hidden id="installPwa" class="btn btn-primary">ติดตั้งแอป</button>
       <span id="offlineStatus" role="status"></span>
     </section>
@@ -1024,9 +1024,14 @@ function json_(value) {
   ];
 
   const privateUrls=JSON.parse(localStorage.getItem("dcp_fast_destinations")||"{}");
-  const DEFAULT_JOBS=JOB_TEMPLATES.filter(j=>privateUrls[j.id]).map(j=>({...j,url:privateUrls[j.id]}));
+  const DEFAULT_JOBS=JOB_TEMPLATES.map(j=>({...j,url:privateUrls[j.id]||""}));
   const storageKey="dcp_fast_jobs_v194";
-  const JOBS=JSON.parse(localStorage.getItem(storageKey)||"null")??DEFAULT_JOBS.map(j=>({...j}));
+  const savedJobs=JSON.parse(localStorage.getItem(storageKey)||"null");
+  function missingDefaults(jobs,defaults){
+    return defaults.filter(d=>!jobs.some(j=>j.id===d.id||normalizeFilename(j.name)===normalizeFilename(d.name)));
+  }
+  const needsDefaults=savedJobs && !Object.keys(privateUrls).length && !localStorage.getItem("dcp_fast_catalog_v2");
+  const JOBS=savedJobs ? [...savedJobs,...(needsDefaults?missingDefaults(savedJobs,DEFAULT_JOBS):[])] : [...DEFAULT_JOBS];
   const state = {jobs:[],busy:false};
   const el = id => document.getElementById(id);
   const MODE_LABELS = {append:"ต่อท้ายข้อมูลเดิม",replaceData:"แทนข้อมูลตั้งแต่แถว 2",replaceAll:"แทนข้อมูลทั้งชีต",firstBlankB:"เริ่มที่แถวแรกซึ่ง B ว่าง"};
@@ -1150,7 +1155,7 @@ function json_(value) {
       const duplicate=state.jobs.find(j=>j.file.name===file.name&&j.file.size===file.size&&j.file.lastModified===file.lastModified);
       if(duplicate){log(`ข้ามไฟล์ซ้ำ: ${file.name}`);continue}
       const cfg=configForFilename(file.name);
-      state.jobs.push({uid:crypto.randomUUID?crypto.randomUUID():Date.now()+"_"+Math.random(),file,cfg,status:cfg?"waiting":"unmatched",message:cfg?"รอคลีน":"ไม่พบชื่อไฟล์ในตารางกำหนด",progress:0,mode:cfg?cfg.mode:"append",rows:null,headers:null,sheetFound:null,stats:null});
+      state.jobs.push({uid:crypto.randomUUID?crypto.randomUUID():Date.now()+"_"+Math.random(),file,cfg,status:cfg?"waiting":"unmatched",message:cfg?"รอคลีน":"ชื่อไฟล์ไม่ตรงกับงานที่ตั้งไว้ · ดูชื่อไฟล์หรือเพิ่มงานที่เมนูจัดการงานนำเข้า",progress:0,mode:cfg?cfg.mode:"append",rows:null,headers:null,sheetFound:null,stats:null});
       log(cfg?`เพิ่ม ${file.name}: ต้นทาง ${sourceSheetFor(cfg)} → ปลายทาง ${destinationSheetFor(cfg)}`:`เพิ่ม ${file.name} แต่ยังไม่พบปลายทาง`,cfg?"info":"error");
     }
     render();
@@ -1191,7 +1196,7 @@ function json_(value) {
           <div class="progress"><i style="width:${job.progress||0}%"></i></div>
         </div>
         <div class="job-actions">${modeControl}
-          ${cfg?`<a class="btn btn-light btn-sm" href="${cfg.url}" target="_blank" rel="noopener">เปิดชีต</a>`:""}
+          ${cfg?.url?`<a class="btn btn-light btn-sm" href="${escapeHtml(cfg.url)}" target="_blank" rel="noopener">เปิดชีต</a>`:""}
           <button class="btn btn-light btn-sm" data-action="clean" data-uid="${job.uid}" ${state.busy||!cfg?"disabled":""}>คลีน</button>
           <button class="btn btn-light btn-sm" data-action="preview" data-uid="${job.uid}" ${!job.rows?"disabled":""}>พรีวิว</button>
           <button class="btn btn-light btn-sm" data-action="download" data-uid="${job.uid}" ${!job.rows?"disabled":""}>ดาวน์โหลด</button>
@@ -1377,6 +1382,7 @@ function json_(value) {
         if(retryable&&attempt+1<maxAttempts){await new Promise(resolve=>setTimeout(resolve,450));continue}
         throw new Error(gatewayResponseError(response,responseText,request));
       }
+      if(!result.ok&&result.error==="Unknown destination key")throw new Error("Gateway ยังไม่มีงาน "+request.jobId+" · ตรวจจำนวนปลายทางในหน้าตั้งค่า หรือนำเข้าลิงก์จาก HTML 1.9.4 แล้วอัปเดต Code.gs");
       if(!result.ok)throw new Error(result.error||`Gateway ปฏิเสธคำขอ (HTTP ${response.status})`);
       return result;
     }
@@ -1793,7 +1799,7 @@ function json_(value) {
     return {spreadsheetId:path[1],targetGid:gid===null?null:Number(gid)};
   }
 
-  if(DEFAULT_JOBS.length)el("profileLabel").hidden=true;
+  if(Object.keys(privateUrls).length)el("profileLabel").hidden=true;
   el("privateConfig").onchange=async event=>{
     try{
       const file=event.target.files[0];if(!file)return;
@@ -1807,14 +1813,14 @@ function json_(value) {
         if(id&&url){parseLink(url);links[id]=url;}
       }
       if(!JOB_TEMPLATES.every(j=>links[j.id]))throw new Error("ไฟล์นี้มีรายการงานไม่ครบตามรุ่น 1.9.4");
-      const saved=localStorage.getItem(storageKey);
-      if(saved){
-        const custom=JSON.parse(saved);
-        const defaults=JOB_TEMPLATES.filter(j=>!custom.some(c=>c.id===j.id||normalizeFilename(c.name)===normalizeFilename(j.name))).map(j=>({...j,url:links[j.id]}));
-        localStorage.setItem(storageKey,JSON.stringify([...custom,...defaults]));
-      }
+      Object.assign(privateUrls,links);
+      for(const j of DEFAULT_JOBS)j.url=links[j.id];
+      for(const j of JOBS)if(!j.gatewayKey && links[j.id])j.url=links[j.id];
       localStorage.setItem("dcp_fast_destinations",JSON.stringify(links));
-      location.reload();
+      localStorage.setItem(storageKey,JSON.stringify(JOBS));
+      el("profileLabel").hidden=true;
+      el("gasPreview").textContent=gatewayCode();
+      render();log("นำเข้าลิงก์ชีตแล้ว","success");
     }catch(error){alert(error.message)}
   };
   let installPrompt;
@@ -1830,7 +1836,9 @@ function json_(value) {
     }).catch(()=>{el("offlineStatus").textContent="ยังไม่พร้อมใช้ออฟไลน์ · เปิดหน้านี้อีกครั้งขณะออนไลน์";});
   }
 
+  function needsPrivateLinks(){return JOBS.some(j=>!j.url)}
   function gatewayCode(){
+    if(needsPrivateLinks())return "นำเข้า HTML รุ่น 1.9.4 เพื่อสร้าง Code.gs ที่มีลิงก์ชีตครบ หาก Gateway เดิมมีงานอยู่แล้วสามารถส่งไฟล์ได้เลย";
     let template=el("gasCode").textContent.trim();
     for(const job of JOB_TEMPLATES){
       if(privateUrls[job.id])template=template.replaceAll(parseLink(job.url).spreadsheetId,parseLink(privateUrls[job.id]).spreadsheetId);
@@ -1866,6 +1874,7 @@ function json_(value) {
   }
   function persistMappings(next,selected,affected){
     localStorage.setItem(storageKey,JSON.stringify(next));
+    localStorage.setItem("dcp_fast_catalog_v2","1");
     JOBS.splice(0,JOBS.length,...next);
     for(const item of state.jobs){
       const cfg=configForFilename(item.file.name);
@@ -1943,6 +1952,7 @@ function json_(value) {
     catch(error){alert(error.message||"ไม่สามารถคัดลอกฟังก์ชันได้")}
   };
   el("copyGas").onclick=async()=>{
+    if(needsPrivateLinks()){alert(gatewayCode());return}
     try{await navigator.clipboard.writeText(gatewayCode());log("คัดลอก Code.gs แล้ว","success");el("copyGas").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyGas").textContent="คัดลอก Code.gs",1600)}
     catch(_){alert("เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ กรุณาเลือกข้อความในกรอบแล้วคัดลอก")}
   };
@@ -1960,6 +1970,7 @@ function json_(value) {
     try{
       const result=await api({action:"ping"});
       if(result.version!=="1.9.4")throw new Error(`Gateway เป็นรุ่น ${result.version||"ไม่ทราบรุ่น"} แต่ HTML ต้องใช้รุ่น 1.9.4 กรุณา Deploy Code.gs รุ่นใหม่เป็น New version`);
+      if(result.destinations===0)throw new Error("เชื่อมต่อได้ แต่ Gateway มี 0 ปลายทาง ให้โหลด HTML 1.9.4 เพื่อนำเข้าลิงก์ชีต แล้วคัดลอก Code.gs และ Deploy รุ่นใหม่");
       log(`เชื่อมต่อ Gateway ${result.version} สำเร็จ (${result.destinations} ปลายทาง)`,"success");alert(`เชื่อมต่อ Gateway ${result.version} สำเร็จ พร้อมส่งข้อมูล`)
     }
     catch(error){log(`ทดสอบการเชื่อมต่อไม่สำเร็จ: ${error.message}`,"error");alert(error.message)}
