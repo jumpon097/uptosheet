@@ -239,6 +239,7 @@
           <li>เมื่อแก้ Code.gs ต้องสร้าง Deployment version ใหม่ แล้วใช้ URL /exec</li>
           <li>ทดสอบด้วยปุ่ม “บันทึกและทดสอบ” ก่อนส่งข้อมูลจริง</li>
         </ol>
+        <button type="button" class="btn btn-light" id="importGatewayLinks">นำเข้าลิงก์เดิมจาก HTML 1.9.4</button>
         <pre id="gasPreview" aria-label="Code.gs"></pre>
       </div>
     </div>
@@ -1851,23 +1852,31 @@ function json_(value) {
 
   function needsPrivateLinks(){return JOBS.some(j=>!j.url)}
   function gatewayCode(){
-    if(needsPrivateLinks())return "นำเข้า HTML รุ่น 1.9.4 เพื่อสร้าง Code.gs ที่มีลิงก์ชีตครบ หาก Gateway เดิมมีงานอยู่แล้วสามารถส่งไฟล์ได้เลย";
-    let template=el("gasCode").textContent.trim();
-    for(const job of JOB_TEMPLATES){
-      if(privateUrls[job.id])template=template.replaceAll(parseLink(job.url).spreadsheetId,parseLink(privateUrls[job.id]).spreadsheetId);
+    const missing=JOBS.filter(j=>!j.url);
+    if(missing.length){
+      const custom=JOBS.filter(j=>j.gatewayKey && j.url).map(j=>(j.title || j.name)+" ("+j.name+")");
+      return ["ยังสร้าง Code.gs ฉบับเต็มไม่ได้ · ขาดลิงก์ปลายทาง "+missing.length+" งาน",
+        ...(custom.length?["งานที่บันทึกและมีลิงก์แล้ว: "+custom.join(", ")]:[]),
+        "นำเข้า HTML 1.9.4 ที่มีลิงก์เดิม แล้วกดคัดลอก Code.gs อีกครั้ง",
+        "งานที่ขาดลิงก์: "+missing.map(j=>j.title || j.name).join(", ")].join("\n");
     }
+    const template=el("gasCode").textContent.trim();
     const marker="function doGet()";
-    const config=JOBS.map(j=>{
+    const entries=JOBS.map(j=>{
       const original=DEFAULT_JOBS.find(d=>d.id===j.id);
-      if(original&&!j.gatewayKey)return [j.id,j.id,null];
       const link=parseLink(j.url);
-      const override={...link,sheetName:destinationSheetFor(j),mode:j.mode,allowedModes:j.modeEditable?["append","replaceAll"]:[j.mode]};
-      if(j.widthConfigured||j.id==="one"){override.maxCols=j.maxCols||null;override.replaceWidth=j.maxCols||null}
-      if(j.id==="rate1317")override.sheetId=link.targetGid;
-      return [j.gatewayKey||j.id,original?.id||null,override];
+      const settings={jobName:j.title || j.name,fileName:j.name,spreadsheetId:link.spreadsheetId};
+      if(j.gatewayKey || !original){
+        Object.assign(settings,link,{sheetName:destinationSheetFor(j),mode:j.mode,
+          allowedModes:j.modeEditable?["append","replaceAll"]:[j.mode]});
+        if(j.widthConfigured||j.id==="one"){settings.maxCols=j.maxCols||null;settings.replaceWidth=j.maxCols||null}
+        if(j.id==="rate1317")settings.sheetId=link.targetGid;
+      }
+      const base=original?"...DEFAULT_DESTINATIONS["+JSON.stringify(original.id)+"], ":"";
+      return "  "+JSON.stringify(j.gatewayKey || j.id)+": {"+base+JSON.stringify(settings).slice(1);
     });
     return template.replace("const DCP_DESTINATIONS =","const DEFAULT_DESTINATIONS =").replace(marker,()=>
-      "const DCP_DESTINATIONS = Object.freeze(Object.fromEntries("+JSON.stringify(config)+".map(([key,base,settings])=>[key,Object.assign({},DEFAULT_DESTINATIONS[base],settings)])));\n\n"+marker);
+      "// งานนำเข้าที่ใช้จริง · ค้นหาด้วยชื่องานหรือชื่อไฟล์ Excel\nconst DCP_DESTINATIONS = Object.freeze({\n"+entries.join(",\n")+"\n});\n\n"+marker);
   }
   const lastMappingKey="dcp_fast_last_saved_mapping";
   function lastSavedMapping(){
@@ -1997,6 +2006,7 @@ function json_(value) {
     try{await copyText(token?code:"","คัดลอกฟังก์ชัน setupUploadToken แล้ว");el("copyTokenSetup").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyTokenSetup").textContent="คัดลอกฟังก์ชันตั้ง Token",1600)}
     catch(error){alert(error.message||"ไม่สามารถคัดลอกฟังก์ชันได้")}
   };
+  el("importGatewayLinks").onclick=()=>el("privateConfig").click();
   el("copyGas").onclick=async()=>{
     if(needsPrivateLinks()){alert(gatewayCode());return}
     try{await navigator.clipboard.writeText(gatewayCode());log("คัดลอก Code.gs แล้ว","success");el("copyGas").textContent="คัดลอกแล้ว ✓";setTimeout(()=>el("copyGas").textContent="คัดลอก Code.gs",1600)}
