@@ -1869,6 +1869,12 @@ function json_(value) {
     return template.replace("const DCP_DESTINATIONS =","const DEFAULT_DESTINATIONS =").replace(marker,()=>
       "const DCP_DESTINATIONS = Object.freeze(Object.fromEntries("+JSON.stringify(config)+".map(([key,base,settings])=>[key,Object.assign({},DEFAULT_DESTINATIONS[base],settings)])));\n\n"+marker);
   }
+  const lastMappingKey="dcp_fast_last_saved_mapping";
+  function lastSavedMapping(){
+    const saved=localStorage.getItem(lastMappingKey);
+    if(saved!==null)return JOBS.some(j=>j.id===saved)?saved:"";
+    return JOBS.filter(j=>j.id.startsWith("map_")).at(-1)?.id || "";
+  }
   function refreshPicker(selected){
     const picker=el("pickJob");
     picker.replaceChildren(new Option("＋ เพิ่มงานใหม่",""),...JOBS.map(j=>new Option(j.title || j.name,j.id)));
@@ -1909,14 +1915,16 @@ function json_(value) {
       if(item.cfg?.id!==affected&&cfg?.id!==affected)continue;
       Object.assign(item,{cfg,status:cfg?"waiting":"unmatched",mode:cfg?.mode||"append",rows:null,headers:null,stats:null,syncStats:null,progress:0,message:cfg?"รอคลีน":"ไม่พบงานนำเข้า"});
     }
+    localStorage.setItem(lastMappingKey,selected);
     refreshPicker(selected);renderMap();render();
     el("gasPreview").textContent=gatewayCode();
-    el("mapResult").textContent="บันทึกแล้ว · คัดลอก Code.gs และ Deploy เวอร์ชันใหม่ก่อนส่งข้อมูล";
+    const saved=JOBS.find(j=>j.id===selected);
+    el("mapResult").textContent=saved ? `บันทึกแล้วบนเบราว์เซอร์นี้ · ${saved.title || saved.name} (${saved.name})` : "ลบงานแล้ว";
   }
   el("pickJob").onchange=fillMapping;
   el("mappingForm").onsubmit=e=>{
     e.preventDefault();
-    if(state.busy)return;
+    if(state.busy){el("mapResult").textContent="รอให้งานในคิวเสร็จก่อนบันทึก";return}
     try{
       const editing=JOBS.find(j=>j.id===el("pickJob").value);
       const title=el("mfTitle").value.trim();
@@ -1953,7 +1961,7 @@ function json_(value) {
   el("clearQueue").onclick=()=>{if(confirm("ล้างไฟล์ทั้งหมดออกจากคิว?")){state.jobs=[];render()}};
   el("cleanAll").onclick=cleanAll;el("sendAll").onclick=sendAll;
   el("openSetup").onclick=()=>openModal("setupModal");
-  el("showMap").onclick=()=>{refreshPicker("");renderMap();openModal("mapModal")};
+  el("showMap").onclick=()=>{refreshPicker(lastSavedMapping());renderMap();openModal("mapModal")};
   el("gasPreview").textContent=gatewayCode();
   el("webAppUrl").value=localStorage.getItem("dcp_webapp_url")||"";
   el("uploadToken").value=sessionStorage.getItem("dcp_upload_token")||localStorage.getItem("dcp_upload_token")||"";
