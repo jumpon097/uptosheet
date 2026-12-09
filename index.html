@@ -257,6 +257,7 @@
       <div class="modal-body"><form id="mappingForm">
 <label>เลือกงาน <select id="pickJob"></select></label>
 <div class="mapFields">
+<label>ชื่องาน<input id="mfTitle" required placeholder="เช่น อัปเดตรายการยา"></label>
 <label>ชื่อไฟล์ Excel<input id="mfName" required placeholder="003 all.xls"></label>
 <label>แท็บต้นทางใน Excel<input id="mfSource" required></label>
 <label>ลิงก์ Google Sheets ของแท็บปลายทาง<input id="mfUrl" required type="url"></label>
@@ -264,7 +265,7 @@
 <label>วิธีนำเข้า<select id="mfMode"></select></label>
 <label>ส่งถึงคอลัมน์ (เริ่มจาก A)<input id="mfCols" placeholder="เช่น J หรือ 10"><small id="mfColsHint"></small></label>
 <label>คำอธิบายงาน<input id="mfPurpose"></label></div>
-<button class="btn btn-primary" type="submit">บันทึกงาน</button>
+<button class="btn btn-primary" type="submit" id="saveMapping">บันทึกงาน</button>
 <button class="btn btn-danger" type="button" id="deleteMapping">ลบงาน</button>
 <p>บันทึกรายการบนเบราว์เซอร์นี้ หลังแก้รายการ ให้คัดลอก Code.gs จากเมนูตั้งค่าและ Deploy เวอร์ชันใหม่เพื่อใช้รายการเดียวกันที่ Gateway</p>
 <p id="mapResult" role="status"></p></form><div class="preview-wrap" id="mapWrap"></div></div>
@@ -1870,7 +1871,7 @@ function json_(value) {
   }
   function refreshPicker(selected){
     const picker=el("pickJob");
-    picker.replaceChildren(new Option("＋ เพิ่มงานใหม่",""),...JOBS.map(j=>new Option(j.name,j.id)));
+    picker.replaceChildren(new Option("＋ เพิ่มงานใหม่",""),...JOBS.map(j=>new Option(j.title || j.name,j.id)));
     picker.value=selected;
     fillMapping();
   }
@@ -1883,6 +1884,8 @@ function json_(value) {
   }
   function fillMapping(){
     const j=JOBS.find(j=>j.id===el("pickJob").value);
+    el("mfTitle").value=j?.title || j?.name || "";
+    el("saveMapping").textContent=j?"บันทึกการแก้ไข":"บันทึกงานใหม่";
     el("mfName").value=j?.name||""; el("mfUrl").value=j?.url||"";
     el("mfSource").value=j?sourceSheetFor(j):"Table"; el("mfDest").value=j?destinationSheetFor(j):"Table";
     el("mfPurpose").value=j?.purpose||"";
@@ -1916,6 +1919,8 @@ function json_(value) {
     if(state.busy)return;
     try{
       const editing=JOBS.find(j=>j.id===el("pickJob").value);
+      const title=el("mfTitle").value.trim();
+      if(!title)throw new Error("กรุณาระบุชื่องาน");
       const name=el("mfName").value.trim(),source=el("mfSource").value.trim(),dest=el("mfDest").value.trim(),url=el("mfUrl").value.trim();
       const link=url?parseLink(url):null,mode=el("mfMode").value;
       const fixed=editing?.id==="all003"||!!editing?.reconcileColumns;
@@ -1927,7 +1932,7 @@ function json_(value) {
       if(link&&link.targetGid===null&&(!editing||editing.url!==url||dest!==destinationSheetFor(editing)))throw new Error("กรุณาคัดลอกลิงก์จากแท็บปลายทางที่มี gid");
       if(editing?.id==="po"&&dest!=="PO")throw new Error("งาน PO ต้องส่งไปแท็บ PO");
       const key="map_"+crypto.randomUUID().replaceAll("-","");
-      const j={...editing,id:editing?.id||key,gatewayKey:key,name,sourceSheet:source,destinationSheet:dest,sheet:source,url,mode,purpose:el("mfPurpose").value.trim(),modeEditable:editing?.mode===mode&&editing.modeEditable};
+      const j={...editing,id:editing?.id||key,gatewayKey:key,title,name,sourceSheet:source,destinationSheet:dest,sheet:source,url,mode,purpose:el("mfPurpose").value.trim(),modeEditable:editing?.mode===mode&&editing.modeEditable};
       if(!fixed){
         j.maxCols=limit;j.widthConfigured=true;
         j.formula=limit?colName(limit+1)+" เป็นต้นไป":"";
@@ -1937,12 +1942,12 @@ function json_(value) {
   };
   el("deleteMapping").onclick=()=>{
     const j=JOBS.find(j=>j.id===el("pickJob").value);
-    if(!state.busy&&j&&confirm("ลบงานนำเข้า "+j.name+" ออกจากรายการ? ข้อมูลใน Google Sheets จะยังอยู่"))persistMappings(JOBS.filter(old=>old!==j),"",j.id);
+    if(!state.busy&&j&&confirm("ลบงานนำเข้า "+(j.title || j.name)+" ออกจากรายการ? ข้อมูลใน Google Sheets จะยังอยู่"))persistMappings(JOBS.filter(old=>old!==j),"",j.id);
   };
 
   function renderMap(){
-    el("mapWrap").innerHTML=`<table class="preview-table"><thead><tr><th>ชื่อไฟล์</th><th>แท็บต้นทาง</th><th>ชีตปลายทาง</th><th>วิธีส่ง</th><th>คอลัมน์ข้อมูล</th><th>วัตถุประสงค์</th></tr></thead><tbody>`+
-      JOBS.map(j=>`<tr><td>${escapeHtml(j.name)}</td><td>${escapeHtml(sourceSheetFor(j))}</td><td>${escapeHtml(destinationSheetFor(j))}</td><td>${escapeHtml(MODE_LABELS[j.mode])}${j.modeEditable?" ⚠️":""}</td><td>${j.id==="all003"?"A:L":j.maxCols?`A:${colName(j.maxCols)}`:"ตามไฟล์"}</td><td>${escapeHtml(j.purpose)}</td></tr>`).join("")+"</tbody></table>";
+    el("mapWrap").innerHTML=`<table class="preview-table"><thead><tr><th>ชื่องาน</th><th>ชื่อไฟล์</th><th>แท็บต้นทาง</th><th>ชีตปลายทาง</th><th>วิธีส่ง</th><th>คอลัมน์ข้อมูล</th><th>วัตถุประสงค์</th></tr></thead><tbody>`+
+      JOBS.map(j=>`<tr><td>${escapeHtml(j.title || j.name)}</td><td>${escapeHtml(j.name)}</td><td>${escapeHtml(sourceSheetFor(j))}</td><td>${escapeHtml(destinationSheetFor(j))}</td><td>${escapeHtml(MODE_LABELS[j.mode])}${j.modeEditable?" ⚠️":""}</td><td>${j.id==="all003"?"A:L":j.maxCols?`A:${colName(j.maxCols)}`:"ตามไฟล์"}</td><td>${escapeHtml(j.purpose)}</td></tr>`).join("")+"</tbody></table>";
   }
 
   el("clearQueue").onclick=()=>{if(confirm("ล้างไฟล์ทั้งหมดออกจากคิว?")){state.jobs=[];render()}};
