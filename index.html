@@ -227,6 +227,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
           <button class="btn btn-primary" id="saveSettings">บันทึกและทดสอบ</button>
+          <button class="btn btn-light" id="loadGatewayJobs">โหลดงานจาก Gateway</button>
           <button class="btn btn-light" id="copyGas">คัดลอก Code.gs</button>
           <button class="btn btn-light" id="copyTokenSetup">คัดลอกฟังก์ชันตั้ง Token</button>
           <button class="btn btn-light" id="clearRowCaches">ล้างแคชข้อมูล 3 รุ่น</button>
@@ -256,6 +257,7 @@
     <div class="modal-card">
       <div class="modal-head"><h2 id="mapTitle">จัดการงานนำเข้า</h2><button class="btn btn-light btn-sm" data-close="mapModal">ปิด</button></div>
       <div class="modal-body"><form id="mappingForm">
+<p id="catalogStatus" role="status">รายการงานบนเครื่องนี้</p>
 <label>เลือกงาน <select id="pickJob"></select></label>
 <div class="mapFields">
 <label>ชื่องาน<input id="mfTitle" required placeholder="เช่น อัปเดตรายการยา"></label>
@@ -328,6 +330,15 @@ const DCP_DESTINATIONS = Object.freeze({
   "po": { spreadsheetId:"DCP_TARGET_5_", sheetName:"PO", mode:"append", allowedModes:["append","replaceAll"] }
 });
 
+function upToSheetCatalog_() {
+  return {ok:true, jobs:Object.entries(DCP_DESTINATIONS).map(([key,d])=>({
+    key:key, fileName:d.fileName || "", jobName:d.jobName || "",
+    spreadsheetId:d.spreadsheetId, sheetName:d.sheetName, gid:d.targetGid != null ? d.targetGid : (d.sheetId != null ? d.sheetId : null),
+    mode:d.mode, maxCols:d.maxCols || null, allowedModes:d.allowedModes || [d.mode],
+    clientJob:d.clientJob || null
+  }))};
+}
+
 function doGet() {
   return json_({ ok:true, service:"Data Cleaner Pro Gateway", version:"1.9.4" });
 }
@@ -338,6 +349,7 @@ function doPost(e) {
   try {
     const request = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     verifyToken_(request.token);
+    if(request.action==="listJobs")return json_(upToSheetCatalog_());
     if (request.action === "ping") {
       const target=DCP_DESTINATIONS[request.jobId];
       return json_({ ok:true, version:"1.9.4", destinations:Object.keys(DCP_DESTINATIONS).length, replaceWidth:target && target.replaceWidth || 0 });
@@ -1161,6 +1173,7 @@ function json_(value) {
   $file.addEventListener("change",()=>{addFiles($file.files);$file.value=""});
 
   async function addFiles(fileList){
+    if(loadingCatalog){alert("กำลังโหลดงานจาก Gateway กรุณาเลือกไฟล์อีกครั้ง");return}
     if(state.busy)return;
     const files=[...fileList].filter(f=>/\.(xls|xlsx)$/i.test(f.name));
     if(!files.length){alert("กรุณาเลือกไฟล์ .xls หรือ .xlsx");return}
@@ -1365,7 +1378,7 @@ function json_(value) {
     return confirm(`ยืนยันส่ง ${job.file.name}\n${Math.max(0,dataRowsForSend(job).length).toLocaleString()} แถว → ${destinationSheet}\nวิธี: ${MODE_LABELS[job.mode]}`);
   }
   function getSettings(){
-    return {url:(localStorage.getItem("dcp_webapp_url")||"").trim(),token:(sessionStorage.getItem("dcp_upload_token")||"").trim()};
+    return {url:(localStorage.getItem("dcp_webapp_url")||"").trim(),token:(sessionStorage.getItem("dcp_upload_token")||localStorage.getItem("dcp_upload_token")||"").trim()};
   }
   function validateSettings(){
     const s=getSettings();
@@ -1881,7 +1894,7 @@ function json_(value) {
     const entries=JOBS.map(j=>{
       const original=DEFAULT_JOBS.find(d=>d.id===j.id);
       const link=parseLink(j.url);
-      const settings={jobName:j.title || j.name,fileName:j.name,spreadsheetId:link.spreadsheetId};
+      const settings={clientJob:{...j,url:undefined},jobName:j.title || j.name,fileName:j.name,spreadsheetId:link.spreadsheetId};
       if(j.gatewayKey || !original){
         Object.assign(settings,link,{sheetName:destinationSheetFor(j),mode:j.mode,
           allowedModes:j.modeEditable?["append","replaceAll"]:[j.mode]});
@@ -1895,6 +1908,49 @@ function json_(value) {
       "// งานนำเข้าที่ใช้จริง · ค้นหาด้วยชื่องานหรือชื่อไฟล์ Excel\nconst DCP_DESTINATIONS = Object.freeze({\n"+entries.join(",\n")+"\n});\n\n"+marker);
   }
   const lastMappingKey="dcp_fast_last_saved_mapping";
+  let catalogRequest=0, loadingCatalog=false;
+  async function loadGatewayJobs(manual=false){
+    const seq=++catalogRequest;
+    const url=getSettings().url;
+    loadingCatalog=true;
+    try{
+      const result=await api({action:"listJobs"});
+      if(seq!==catalogRequest || getSettings().url!==url)return;
+      if(!Array.isArray(result.jobs))throw new Error("Gateway ยังไม่รองรับการโหลดงาน");
+      const next=result.jobs.map(d=>{
+        const legacy=DEFAULT_JOBS.find(j=>j.id===d.key || (d.fileName && normalizeFilename(j.name)===normalizeFilename(d.fileName)));
+        const local=JOBS.find(j=>(j.gatewayKey || j.id)===d.key);
+        const base=d.clientJob || local || legacy || {};
+        const name=d.fileName || base.name;
+        if(!name || !d.sheetName || !d.spreadsheetId)throw new Error("งาน "+d.key+" มีข้อมูลไม่ครบ กรุณาสร้าง Code.gs จากเครื่องที่มีรายการครบ");
+        const jp=normalizeFilename(name)==="jpwt002";
+        const gid=d.gid!=null?d.gid:(legacy?.url && parseLink(legacy.url).spreadsheetId===d.spreadsheetId?parseLink(legacy.url).targetGid:null);
+        return {...base,id:base.id || d.key,gatewayKey:d.key===base.id && !base.gatewayKey?undefined:d.key,name,
+          title:d.jobName || base.title || name,sourceSheet:base.sourceSheet || base.sheet || "Table",
+          destinationSheet:d.sheetName,url:"https://docs.google.com/spreadsheets/d/"+d.spreadsheetId+"/edit"+(gid==null?"":"#gid="+gid),
+          mode:d.mode,modeEditable:d.allowedModes.length>1,maxCols:d.maxCols,excludedHeaders:base.excludedHeaders || (jp?["Name"]:[])};
+      });
+      if(state.busy || state.jobs.length)throw new Error("โหลดงานอีกครั้งเมื่อคิวว่าง");
+      const pending=localStorage.getItem("dcp_catalog_pending");
+      const deployedKeys=new Set(next.map(j=>j.gatewayKey || j.id));
+      if(pending && (JOBS.length!==next.length || JOBS.some(j=>!deployedKeys.has(j.gatewayKey || j.id)))){
+        if(!manual || !confirm("มีรายการที่แก้ในเครื่องและยังไม่ได้เผยแพร่ ต้องการใช้รายการจาก Gateway แทนหรือไม่?"))throw new Error("มีรายการที่รอ Deploy บนเครื่องนี้");
+      }
+      localStorage.setItem("dcp_catalog_online_cache",JSON.stringify({url,jobs:next}));
+      localStorage.removeItem("dcp_catalog_pending");
+      JOBS.splice(0,JOBS.length,...next);refreshPicker(lastSavedMapping());renderMap();render();
+      el("gasPreview").textContent=gatewayCode();
+      el("catalogStatus").textContent="โหลดจาก Gateway แล้ว "+next.length+" งาน";
+      log(el("catalogStatus").textContent,"success");
+      return true;
+    }catch(error){
+      if(seq!==catalogRequest)return;
+      const message="โหลดรายการส่วนกลางไม่ได้ · "+error.message;
+      el("catalogStatus").textContent=message;log(message,"error");if(manual)alert(message);
+      return false;
+    }finally{if(seq===catalogRequest)loadingCatalog=false}
+  }
+  el("loadGatewayJobs").onclick=()=>loadGatewayJobs(true);
   function lastSavedMapping(){
     const saved=localStorage.getItem(lastMappingKey);
     if(saved!==null)return JOBS.some(j=>j.id===saved)?saved:"";
@@ -1944,6 +2000,7 @@ function json_(value) {
       if(item.cfg?.id!==affected&&cfg?.id!==affected)continue;
       Object.assign(item,{cfg,status:cfg?"waiting":"unmatched",mode:cfg?.mode||"append",rows:null,headers:null,stats:null,syncStats:null,progress:0,message:cfg?"รอคลีน":"ไม่พบงานนำเข้า"});
     }
+    localStorage.setItem("dcp_catalog_pending",selected?next.find(j=>j.id===selected).gatewayKey:"deleted");
     localStorage.setItem(lastMappingKey,selected);
     refreshPicker(selected);renderMap();render();
     el("gasPreview").textContent=gatewayCode();
@@ -2073,11 +2130,22 @@ function json_(value) {
       const result=await api({action:"ping"});
       if(result.version!=="1.9.4")throw new Error(`Gateway เป็นรุ่น ${result.version||"ไม่ทราบรุ่น"} แต่ HTML ต้องใช้รุ่น 1.9.4 กรุณา Deploy Code.gs รุ่นใหม่เป็น New version`);
       if(result.destinations===0)throw new Error("เชื่อมต่อได้ แต่ Gateway มี 0 ปลายทาง ให้โหลด HTML 1.9.4 เพื่อนำเข้าลิงก์ชีต แล้วคัดลอก Code.gs และ Deploy รุ่นใหม่");
+      if(!await loadGatewayJobs(true))return;
       log(`เชื่อมต่อ Gateway ${result.version} สำเร็จ (${result.destinations} ปลายทาง)`,"success");alert(`เชื่อมต่อ Gateway ${result.version} สำเร็จ พร้อมส่งข้อมูล`)
     }
     catch(error){log(`ทดสอบการเชื่อมต่อไม่สำเร็จ: ${error.message}`,"error");alert(error.message)}
     finally{el("saveSettings").disabled=false;el("saveSettings").textContent="บันทึกและทดสอบ"}
   };
+  const connection=getSettings();
+  if(connection.url && connection.token){
+    const cached=JSON.parse(localStorage.getItem("dcp_catalog_online_cache")||"null");
+    if(cached?.url===connection.url && Array.isArray(cached.jobs) && !localStorage.getItem("dcp_catalog_pending")){
+      JOBS.splice(0,JOBS.length,...cached.jobs);
+      el("catalogStatus").textContent="รายการจาก Gateway ที่โหลดไว้ครั้งล่าสุด";
+      el("gasPreview").textContent=gatewayCode();
+    }
+    loadGatewayJobs();
+  }
   render();
   </script>
 </body>
