@@ -350,6 +350,7 @@ function doPost(e) {
     const request = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     verifyToken_(request.token);
     if(request.action==="listJobs")return json_(upToSheetCatalog_());
+    if(request.action==="checkImportKeys")return json_(checkImportKeys_(request));
     if (request.action === "ping") {
       const target=DCP_DESTINATIONS[request.jobId];
       return json_({ ok:true, version:"1.9.4", destinations:Object.keys(DCP_DESTINATIONS).length, replaceWidth:target && target.replaceWidth || 0 });
@@ -397,6 +398,38 @@ function replaceSnapshot_(request) {
   sheet.getRange(1,1,height,width).setValues(values);
   SpreadsheetApp.flush();
   return {ok:true,writtenRows:rows.length};
+}
+
+function importKeyHeaders(name){
+  const file=String(name||"").toLowerCase().trim().replace(/\.xlsx?$/,"").replace(/\s*\(\d+\)$/,"").trim();
+  if(file==="jpwt002")return ["MedReqKey"];
+  if(file==="cxwt")return ["MedregCode","Medregkey","Icd9Code"];
+  return null;
+}
+function importKey(row,width){
+  const parts=row.slice(0,width).map(v=>String(v==null?"":v).trim());
+  if(parts.length!==width || !parts[0])throw new Error("พบแถวที่ไม่มีรหัสรายการ กรุณาตรวจต้นทาง");
+  return JSON.stringify(parts);
+}
+function checkImportKeys_(request){
+  const dest=DCP_DESTINATIONS[request.jobId];
+  const headers=dest && importKeyHeaders(dest.fileName || dest.jobName || request.jobId);
+  if(!headers || dest.mode!=="append" && !(dest.allowedModes||[]).includes("append"))throw new Error("งานนี้ไม่ได้ตั้งค่าตรวจรหัสก่อนต่อท้าย");
+  const sheet=SpreadsheetApp.openById(dest.spreadsheetId).getSheetByName(dest.sheetName);
+  if(!sheet || request.expectedDestinationSheet!==dest.sheetName || dest.targetGid!=null && sheet.getSheetId()!==dest.targetGid)throw new Error("ตรวจสอบแท็บปลายทางของงานก่อนส่ง");
+  const actual=sheet.getRange(1,1,1,headers.length).getValues()[0];
+  if(headers.some((h,i)=>String(actual[i]).trim().toLowerCase()!==h.toLowerCase()))throw new Error("หัวตารางปลายทางต้องเริ่มด้วย "+headers.join(", "));
+  if(!Array.isArray(request.keys)||request.keys.length>10000)throw new Error("จำนวนรหัสเกินขนาดชุดตรวจ");
+  const wanted=new Set(request.keys), found=new Set(), last=sheet.getLastRow();
+  for(let first=2;first<=last && found.size<wanted.size;first+=20000){
+    const values=sheet.getRange(first,1,Math.min(20000,last-first+1),headers.length).getValues();
+    for(const row of values){
+      if(!String(row[0]??"").trim())continue;
+      const key=importKey(row,headers.length);
+      if(wanted.has(key))found.add(key);
+    }
+  }
+  return {ok:true,found:Array.from(found),lastRow:last};
 }
 
 function uploadChunk_(request) {
@@ -464,9 +497,11 @@ function uploadChunk_(request) {
       throw new Error("จำนวนแถวปลายทางเปลี่ยนระหว่างส่ง กรุณากดส่งอีกครั้งเพื่อเทียบข้อมูลล่าสุด");
     }
   }
+  const keyed=requestedMode==="append" && importKeyHeaders(destination.fileName || destination.jobName || jobId);
+  if(keyed && (!Number.isInteger(request.checkedLastRow) || sheet.getLastRow()!==request.checkedLastRow+rowOffset))throw new Error("กรุณาตรวจรหัสกับข้อมูลล่าสุดในชีตก่อนส่งอีกครั้ง");
   if (!state) {
     if (chunkIndex !== 0 || rowOffset !== 0) throw new Error("The first request must start with chunk 0");
-    const prepared = destination.sheetId!=null ? {row:sheet.getLastRow()+1,checkpointUsed:false} : prepareDestination_(sheet, requestedMode, width, destination.replaceWidth);
+    const prepared = (keyed || destination.sheetId!=null) ? {row:sheet.getLastRow()+1,checkpointUsed:false} : prepareDestination_(sheet, requestedMode, width, destination.replaceWidth);
     state = {
       jobId:jobId,
       mode:requestedMode,
@@ -1421,6 +1456,7 @@ function json_(value) {
         if(retryable&&attempt+1<maxAttempts){await new Promise(resolve=>setTimeout(resolve,450));continue}
         throw new Error(gatewayResponseError(response,responseText,request));
       }
+      if(!result.ok && request.action==="checkImportKeys" && result.error==="Unsupported action")throw new Error("Gateway ยังไม่ได้อัปเดตระบบตรวจรหัสซ้ำ กรุณา Deploy Code.gs รุ่นล่าสุดก่อนส่ง");
       if(!result.ok&&result.error==="Unknown destination key")throw new Error("Gateway ยังไม่มีงาน "+request.jobId+" · ตรวจจำนวนปลายทางในหน้าตั้งค่า หรือนำเข้าลิงก์จาก HTML 1.9.4 แล้วอัปเดต Code.gs");
       if(!result.ok)throw new Error(result.error||`Gateway ปฏิเสธคำขอ (HTTP ${response.status})`);
       return result;
@@ -1643,8 +1679,39 @@ function json_(value) {
     return Math.min(sourceHashes.length,prefix[prefix.length-1]||0);
   }
 
+function importKeyHeaders(name){
+  const file=String(name||"").toLowerCase().trim().replace(/\.xlsx?$/,"").replace(/\s*\(\d+\)$/,"").trim();
+  if(file==="jpwt002")return ["MedReqKey"];
+  if(file==="cxwt")return ["MedregCode","Medregkey","Icd9Code"];
+  return null;
+}
+function importKey(row,width){
+  const parts=row.slice(0,width).map(v=>String(v==null?"":v).trim());
+  if(parts.length!==width || !parts[0])throw new Error("พบแถวที่ไม่มีรหัสรายการ กรุณาตรวจต้นทาง");
+  return JSON.stringify(parts);
+}
+  async function prepareKeyedAppend(job,allRows,headers){
+    if(headers.some((h,i)=>String(job.headers[i]||"").trim().toLowerCase()!==h.toLowerCase()))throw new Error("หัวตารางหลังคลีนต้องเริ่มด้วย "+headers.join(", "));
+    const unique=new Map();
+    for(const row of allRows){
+      const key=importKey(row,headers.length);
+      if(!unique.has(key))unique.set(key,row);
+    }
+    const keys=Array.from(unique.keys());
+    let checkedLastRow=null;
+    for(let start=0;start<keys.length;start+=10000){
+      const result=await api({action:"checkImportKeys",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),keys:keys.slice(start,start+10000)});
+      if(!Array.isArray(result.found)||!Number.isInteger(result.lastRow)||result.lastRow<1)throw new Error("Gateway ยังไม่รองรับการตรวจรหัสปลายทาง");
+      if(checkedLastRow!==null && checkedLastRow!==result.lastRow)throw new Error("ข้อมูลชีตเปลี่ยนระหว่างตรวจ กรุณาส่งอีกครั้ง");
+      checkedLastRow=result.lastRow;
+      for(const key of result.found)unique.delete(key);
+    }
+    return {rows:Array.from(unique.values()),skippedRows:allRows.length-unique.size,checkedLastRow,destinationRowsScanned:checkedLastRow-1,reconcileUsed:true,sourceRowsTotal:allRows.length,sourceBoundaryHash:await hashUploadRow(allRows[allRows.length-1],job.headers.length)};
+  }
   async function prepareRowsForAppend(job,allRows){
     if(job.mode!=="append")return {rows:allRows,skippedRows:0,sourceRowsTotal:allRows.length,sourceBoundaryHash:"",sourceCycleReset:false};
+    const keyHeaders=importKeyHeaders(job.cfg.name);
+    if(keyHeaders)return prepareKeyedAppend(job,allRows,keyHeaders);
     if(Array.isArray(job.cfg.reconcileColumns)&&job.cfg.reconcileColumns.length){
       const reconciliationWords=await buildReconciliationFingerprints(allRows,job.cfg.reconcileColumns);
       const groups=summarizeReconciliationFingerprints(reconciliationWords);
@@ -1770,7 +1837,7 @@ function json_(value) {
         if(message?!confirm(message):!confirmDestructive(job)){job.status="ready";job.progress=100;return false}
       }
       if(!rows.length){
-        if(job.cfg.id!=="rate1317")await api({action:"commitAppendSync",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash});
+        if(job.cfg.id!=="rate1317" && prepared.checkedLastRow==null)await api({action:"commitAppendSync",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash});
         await persistCacheAfterSuccess(job,allRows,prepared);
         job.status="sent";job.progress=100;job.message="";
         log(`${job.file.name}: ไม่พบข้อมูลใหม่ · ข้ามข้อมูลเดิม ${prepared.skippedRows.toLocaleString()} แถว · ไม่ได้เขียนซ้ำ`,"success");
@@ -1792,7 +1859,7 @@ function json_(value) {
       let lastResult=null;
       for(let i=0,offset=0;i<totalChunks;i++){
         const chunk=chunks[i];
-        lastResult=await api({action:"uploadChunk",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),mode:job.mode,batchId,chunkIndex:i,totalChunks,rowOffset:offset,columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash,sourceCycleReset:prepared.sourceCycleReset,destinationRowsScanned:prepared.destinationRowsScanned,rows:chunk});
+        lastResult=await api({action:"uploadChunk",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),mode:job.mode,batchId,chunkIndex:i,totalChunks,rowOffset:offset,columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash,sourceCycleReset:prepared.sourceCycleReset,destinationRowsScanned:prepared.destinationRowsScanned,checkedLastRow:prepared.checkedLastRow,rows:chunk});
         offset+=chunk.length;job.progress=Math.round(offset/rows.length*100);render();
       }
       const checkpoint=lastResult&&lastResult.checkpointRow
