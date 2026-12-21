@@ -411,6 +411,37 @@ function importKey(row,width){
   if(parts.length!==width || !parts[0])throw new Error("พบแถวที่ไม่มีรหัสรายการ กรุณาตรวจต้นทาง");
   return JSON.stringify(parts);
 }
+function importSerialDay_(value,zone){
+  if(typeof value==="number" && Number.isFinite(value) && value>=1 && value<2958466)return Math.floor(value);
+  if(value instanceof Date && !isNaN(value.getTime())){
+    const iso=Utilities.formatDate(value,zone,"yyyy-MM-dd");
+    return Math.floor(Date.parse(iso+"T00:00:00Z")/86400000)+25569;
+  }
+  return null;
+}
+
+// Remember the earliest row of the maximum business date, even for unsorted imports.
+function recentImportStart_(sheet,last,column,oldest){
+  if(!Number.isInteger(oldest)||last<2)return 2;
+  const book=sheet.getParent(), zone=book.getSpreadsheetTimeZone();
+  const cache=CacheService.getScriptCache();
+  const key=["import-day-v1",book.getId(),sheet.getSheetId(),column,zone].join(":");
+  const state=JSON.parse(cache.get(key)||"null");
+  let end=1, day=0, start=2;
+  if(state && state.end<=last){
+    end=state.end;day=state.day;start=state.start;
+  }
+  for(let first=end+1;first<=last;first+=20000){
+    const values=sheet.getRange(first,column,Math.min(20000,last-first+1),1).getValues();
+    for(let i=0;i<values.length;i++){
+      const d=importSerialDay_(values[i][0],zone);
+      if(d===null)return 2;
+      if(d>day){day=d;start=first+i}
+    }
+  }
+  cache.put(key,JSON.stringify({end:last,day,start}),21600);
+  return oldest<day?2:start;
+}
 function checkImportKeys_(request){
   const dest=DCP_DESTINATIONS[request.jobId];
   const headers=dest && importKeyHeaders(dest.fileName || dest.jobName || request.jobId);
@@ -421,15 +452,20 @@ function checkImportKeys_(request){
   if(headers.some((h,i)=>String(actual[i]).trim().toLowerCase()!==h.toLowerCase()))throw new Error("หัวตารางปลายทางต้องเริ่มด้วย "+headers.join(", "));
   if(!Array.isArray(request.keys)||request.keys.length>10000)throw new Error("จำนวนรหัสเกินขนาดชุดตรวจ");
   const wanted=new Set(request.keys), found=new Set(), last=sheet.getLastRow();
-  for(let first=2;first<=last && found.size<wanted.size;first+=20000){
+  const dateColumn=headers.length===1?4:10, expectedDate=headers.length===1?"date":"keydt";
+  const canUseDay=String(sheet.getRange(1,dateColumn).getValue()).trim().toLowerCase()===expectedDate;
+  const start=canUseDay?recentImportStart_(sheet,last,dateColumn,request.oldestImportDay):2;
+  let scanned=0;
+  for(let first=start;first<=last && found.size<wanted.size;first+=20000){
     const values=sheet.getRange(first,1,Math.min(20000,last-first+1),headers.length).getValues();
+    scanned+=values.length;
     for(const row of values){
       if(!String(row[0]??"").trim())continue;
       const key=importKey(row,headers.length);
       if(wanted.has(key))found.add(key);
     }
   }
-  return {ok:true,found:Array.from(found),lastRow:last};
+  return {ok:true,found:Array.from(found),lastRow:last,scanned};
 }
 
 function uploadChunk_(request) {
@@ -1697,16 +1733,25 @@ function importKey(row,width){
       const key=importKey(row,headers.length);
       if(!unique.has(key))unique.set(key,row);
     }
+    const dateHeader=headers.length===1?"date":"keydt";
+    const dateIndex=job.headers.findIndex(h=>String(h).trim().toLowerCase()===dateHeader);
+    let oldestImportDay=Infinity;
+    for(const row of allRows){
+      const v=row[dateIndex];
+      if(typeof v!=="number" || !Number.isFinite(v) || v<1 || v>=2958466){oldestImportDay=null;break}
+      oldestImportDay=Math.min(oldestImportDay,Math.floor(v));
+    }
     const keys=Array.from(unique.keys());
-    let checkedLastRow=null;
+    let checkedLastRow=null, scanned=0;
     for(let start=0;start<keys.length;start+=10000){
-      const result=await api({action:"checkImportKeys",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),keys:keys.slice(start,start+10000)});
+      const result=await api({action:"checkImportKeys",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),oldestImportDay,keys:keys.slice(start,start+10000)});
       if(!Array.isArray(result.found)||!Number.isInteger(result.lastRow)||result.lastRow<1)throw new Error("Gateway ยังไม่รองรับการตรวจรหัสปลายทาง");
       if(checkedLastRow!==null && checkedLastRow!==result.lastRow)throw new Error("ข้อมูลชีตเปลี่ยนระหว่างตรวจ กรุณาส่งอีกครั้ง");
       checkedLastRow=result.lastRow;
+      scanned=Math.max(scanned,result.scanned??(result.lastRow-1));
       for(const key of result.found)unique.delete(key);
     }
-    return {rows:Array.from(unique.values()),skippedRows:allRows.length-unique.size,checkedLastRow,destinationRowsScanned:checkedLastRow-1,reconcileUsed:true,sourceRowsTotal:allRows.length,sourceBoundaryHash:await hashUploadRow(allRows[allRows.length-1],job.headers.length)};
+    return {rows:Array.from(unique.values()),skippedRows:allRows.length-unique.size,checkedLastRow,destinationRowsScanned:scanned,reconcileUsed:true,sourceRowsTotal:allRows.length,sourceBoundaryHash:await hashUploadRow(allRows[allRows.length-1],job.headers.length)};
   }
   async function prepareRowsForAppend(job,allRows){
     if(job.mode!=="append")return {rows:allRows,skippedRows:0,sourceRowsTotal:allRows.length,sourceBoundaryHash:"",sourceCycleReset:false};
