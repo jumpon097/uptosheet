@@ -1271,7 +1271,7 @@ function json_(value) {
     if(!jobs.length){$queue.innerHTML='<div class="panel queue-empty" id="emptyState"><div style="font-size:40px;margin-bottom:8px">📄</div>ยังไม่มีไฟล์ในคิว</div>';return}
     $queue.innerHTML=jobs.map(job=>{
       const cfg=job.cfg;
-      const statusLabel={waiting:"รอคลีน",cleaning:"กำลังคลีน",ready:"พร้อมส่ง",sending:"กำลังส่ง",sent:"ส่งสำเร็จ",sendError:"ส่งไม่สำเร็จ—กดส่งซ้ำได้",error:"ผิดพลาด",unmatched:"ไม่พบปลายทาง"}[job.status]||job.status;
+      const statusLabel={waiting:"รอคลีน",cleaning:"กำลังคลีน",ready:"พร้อมส่ง",sending:job.sendStage||"กำลังส่ง",sent:"ส่งสำเร็จ",sendError:"ส่งไม่สำเร็จ—กดส่งซ้ำได้",error:"ผิดพลาด",unmatched:"ไม่พบปลายทาง"}[job.status]||job.status;
       const statusClass=job.status==="sent"||job.status==="ready"?"ok":job.status==="error"||job.status==="sendError"||job.status==="unmatched"?"bad":job.status==="sending"||job.status==="cleaning"?"info":"";
       const details=cfg?`${cfg.purpose} · ต้นทาง ${sourceSheetFor(cfg)} → ปลายทาง ${destinationSheetFor(cfg)}${job.rows?` · ${job.rows.length.toLocaleString()} แถว × ${job.headers.length} คอลัมน์`:""}`:job.message;
       const modeControl=cfg&&cfg.modeEditable
@@ -1744,6 +1744,8 @@ function importKey(row,width){
     const keys=Array.from(unique.keys());
     let checkedLastRow=null, scanned=0;
     for(let start=0;start<keys.length;start+=10000){
+      job.sendStage=`กำลังตรวจรหัสซ้ำกับชีต · ชุด ${Math.floor(start/10000)+1}/${Math.ceil(keys.length/10000)}`;
+      render();
       const result=await api({action:"checkImportKeys",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),oldestImportDay,keys:keys.slice(start,start+10000)});
       if(!Array.isArray(result.found)||!Number.isInteger(result.lastRow)||result.lastRow<1)throw new Error("Gateway ยังไม่รองรับการตรวจรหัสปลายทาง");
       if(checkedLastRow!==null && checkedLastRow!==result.lastRow)throw new Error("ข้อมูลชีตเปลี่ยนระหว่างตรวจ กรุณาส่งอีกครั้ง");
@@ -1866,12 +1868,13 @@ function importKey(row,width){
   async function sendJob(job,skipConfirm=false){
     if(!(job.status==="ready"||job.status==="sendError")||state.busy)return false;
     try{validateSettings()}catch(error){log(error.message,"error");return false}
-    state.busy=true;job.status="sending";job.progress=2;render();
+    state.busy=true;job.status="sending";job.syncStats=null;job.sendStage=job.mode==="append"?"กำลังเตรียมข้อมูลเพื่อตรวจซ้ำ":"กำลังเตรียมข้อมูล";job.progress=2;render();
     try{
       const allRows=dataRowsForSend(job);
       if(!allRows.length)throw new Error("ไม่มีแถวข้อมูลสำหรับส่ง");
       const prepared=await prepareRowsForAppend(job,allRows);
       const rows=prepared.rows;
+      job.sendStage="ตรวจข้อมูลเสร็จแล้ว";
       job.syncStats={newRows:rows.length,skippedRows:prepared.skippedRows};
       render();
       if(!skipConfirm){
@@ -1904,6 +1907,8 @@ function importKey(row,width){
       let lastResult=null;
       for(let i=0,offset=0;i<totalChunks;i++){
         const chunk=chunks[i];
+        job.sendStage=`กำลังส่งข้อมูลลงชีต · ชุด ${i+1}/${totalChunks}`;
+        render();
         lastResult=await api({action:"uploadChunk",jobId:job.cfg.id,expectedDestinationSheet:destinationSheetFor(job.cfg),mode:job.mode,batchId,chunkIndex:i,totalChunks,rowOffset:offset,columnCount:job.headers.length,sourceRowsSkipped:prepared.skippedRows,sourceRowsTotal:prepared.sourceRowsTotal,sourceBoundaryHash:prepared.sourceBoundaryHash,sourceCycleReset:prepared.sourceCycleReset,destinationRowsScanned:prepared.destinationRowsScanned,checkedLastRow:prepared.checkedLastRow,rows:chunk});
         offset+=chunk.length;job.progress=Math.round(offset/rows.length*100);render();
       }
@@ -1916,7 +1921,7 @@ function importKey(row,width){
         ? ` · ตรวจเทียบข้อมูลจริงในชีต ${prepared.destinationRowsScanned.toLocaleString()} แถว`
         : prepared.cacheVersionsUsed?` · เทียบแคช ${prepared.cacheVersionsUsed} รุ่น`:" · สร้างแคชรุ่นแรก";
       job.status="sent";job.progress=100;job.message="";log(`ส่ง ${job.file.name} สำเร็จ · เพิ่มใหม่ ${rows.length.toLocaleString()} แถว · ข้ามข้อมูลเดิม ${prepared.skippedRows.toLocaleString()} แถว${cacheNote}${cycleNote}${checkpoint}`,"success");return true;
-    }catch(error){job.status="sendError";job.progress=0;job.message=error.message;log(`ส่ง ${job.file.name} ไม่สำเร็จ: ${error.message}`,"error");return false}
+    }catch(error){job.status="sendError";job.progress=0;job.message=`${job.sendStage} · ${error.message}`;log(`ส่ง ${job.file.name} ไม่สำเร็จ: ${job.message}`,"error");return false}
     finally{state.busy=false;render()}
   }
 
